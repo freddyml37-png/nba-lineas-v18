@@ -185,7 +185,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
       <div class="foot" style="text-align:left">Se guarda solo en este dispositivo.</div>
     </div>
   </details>
-  <div class="foot">v21</div>
+  <div class="foot">v22</div>
 </div>
 
 <div id="status"></div>
@@ -1278,7 +1278,7 @@ function sect(t,key){const A=LS(key)||[],g={};A.forEach(e=>(g[e.nom]=g[e.nom]||[
  return'<div class="card"><div class="sec" style="margin-top:0">'+t+'</div>'+calibHtml(key)+'<div class="sec">Registros por jugador</div>'+
   (Object.keys(g).sort().map(n=>'<details class="iy" ontoggle="this.querySelector(\'.pm\').textContent=this.open?\'−\':\'＋\'"><summary><b class="pm">＋</b> '+esc(n)+' ('+g[n].length+') <button class="chip" style="float:right;padding:4px 10px" onclick="event.preventDefault();event.stopPropagation();vDelP(\''+key+'\',\''+encodeURIComponent(n)+'\')">🗑 Borrar</button></summary><div class="iyl">'+tablaReg(g[n].slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),key)+'</div></details>').join("")||'<div class="foot" style="text-align:left">Sin registros todavía.</div>')+'</div>';}
 function regTab(){const el=$$("viewReg");if(!el)return;const ops=[...el.querySelectorAll("details")].map(d=>d.open?1:0);
- el.innerHTML='<div class="card"><div class="sec" style="margin-top:0">📈 Registro y calibración</div><button class="chip" onclick="vRes()">Actualizar resultados</button><div class="foot" id="regSt" style="text-align:left">Los resultados se traen del historial del jugador cuando el partido ya terminó.</div></div>'+sect("🧠 Tarjeta V18","nba_v18_log")+sect("🔴 Tarjeta V19 en vivo","nba_v19_log")+(window.v20RegHtml?window.v20RegHtml():"");
+ el.innerHTML=(window.v22Card?window.v22Card():"")+'<div class="card"><div class="sec" style="margin-top:0">📈 Registro y calibración</div><button class="chip" onclick="vRes()">Actualizar resultados</button><div class="foot" id="regSt" style="text-align:left">Los resultados se traen del historial del jugador cuando el partido ya terminó.</div></div>'+sect("🧠 Tarjeta V18","nba_v18_log")+sect("🔴 Tarjeta V19 en vivo","nba_v19_log")+(window.v20RegHtml?window.v20RegHtml():"");
  [...el.querySelectorAll("details")].forEach((d,i)=>{if(ops[i]){d.open=true;}});}
 window.vDel=(key,id)=>{SS(key,(LS(key)||[]).filter(x=>x.id!==id));regTab();};
 window.vDelP=(key,n)=>{n=decodeURIComponent(n);if(!confirm("¿Borrar todos los registros de "+n+"? También salen de la calibración."))return;SS(key,(LS(key)||[]).filter(x=>x.nom!==n));regTab();};
@@ -1380,6 +1380,34 @@ window.v20Go=async function(force){const R=window.__V20R,box=$$("v20card");if(!R
  }catch(e){if($$("v20card"))$$("v20card").innerHTML='<div class="msg err">'+esc(String(e.message||e))+' <small>(paso: '+step+')</small></div><details class="iy"><summary>Detalle técnico</summary><div class="iyl" style="white-space:pre-wrap;font-size:11px">'+esc(String(e.stack||"").split("\n").slice(0,4).join("\n"))+'</div></details><button class="chip" onclick="v20Go(true)">Reintentar</button>';}};
 const om=window.renderMatch;
 window.renderMatch=function(R){om.apply(this,arguments);try{window.__V20R=R;$$("maOut").insertAdjacentHTML("beforeend",'<div class="card mx" id="v20card" style="border-left:4px solid #a855f7;margin-top:12px"></div>');window.v20Go(false);}catch(e){console.error("v20",e);}};
+})();
+
+/* ===== v22: sincronización automática en la nube (Google Apps Script + Drive) ===== */
+(function(){
+const LOGS=["nba_v18_log","nba_v19_log","nba_v20_log"],CF="nba_v22_cfg",TB="nba_v22_tomb",ST="nba_v22_last";
+const LS=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}},raw=Storage.prototype.setItem,put=(k,v)=>{try{raw.call(localStorage,k,JSON.stringify(v));}catch(e){}};
+let busy=false,timer=null,lastErr="";
+const schedule=ms=>{clearTimeout(timer);timer=setTimeout(sync,ms);};
+Storage.prototype.setItem=function(k,v){if(this===localStorage&&LOGS.indexOf(k)>=0){try{const old=JSON.parse(localStorage.getItem(k)||"[]"),nw=new Set(JSON.parse(v).map(e=>e.id)),t=LS(TB)||{},now=Date.now();old.forEach(e=>{if(e&&e.id&&!nw.has(e.id))t[k+"|"+e.id]=now;});put(TB,t);}catch(e){}schedule(4000);}return raw.apply(this,arguments);};
+function mergeLog(a,b,tomb,key){const m={};(a||[]).concat(b||[]).forEach(e=>{if(!e||!e.id)return;const o=m[e.id];if(!o){m[e.id]=e;return;}const n=(e.ts||0)>=(o.ts||0)?e:o,p=n===e?o:e,r=Object.assign({},n);if(!r.res&&p.res)r.res=p.res;if(r.res)delete r.nota;m[e.id]=r;});return Object.keys(m).map(k=>m[k]).filter(e=>!((tomb[key+"|"+e.id]||0)>=(e.ts||0)));}
+const stTxt=()=>lastErr?"⚠️ "+lastErr+" · se reintenta solo":busy?"Sincronizando…":LS(ST)?"✅ Última sincronización: "+new Date(LS(ST)).toLocaleString("es-CL"):"Pendiente";
+const paint=()=>{const e=document.getElementById("v22st");if(e)e.textContent=stTxt();};
+async function sync(){const c=LS(CF);if(!c||!c.url||busy)return;busy=true;paint();
+ try{const logs={};LOGS.forEach(k=>logs[k]=LS(k)||[]);const tomb=LS(TB)||{};let j;
+  try{const res=await fetch(c.url,{method:"POST",body:JSON.stringify({clave:c.clave,data:{logs,tomb}}),redirect:"follow"});j=await res.json();}catch(e){throw new Error("No se pudo conectar con el script. Revisa la URL y que el acceso sea 'Cualquier persona'.");}
+  if(j.error)throw new Error(j.error);const d=j.data||{},t2=Object.assign({},tomb);Object.keys(d.tomb||{}).forEach(k=>{t2[k]=Math.max(t2[k]||0,d.tomb[k]);});put(TB,t2);let ch=false;
+  LOGS.forEach(k=>{const loc=LS(k)||[],mg=mergeLog(loc,(d.logs||{})[k],t2,k);if(JSON.stringify(mg)!==JSON.stringify(loc)){put(k,mg);ch=true;}});
+  put(ST,Date.now());lastErr="";if(ch){const v=document.getElementById("viewReg");if(v&&!v.classList.contains("hidden")&&window.regTab)window.regTab();}
+ }catch(e){lastErr=String(e.message||e);}finally{busy=false;paint();}}
+window.v22Sync=()=>{lastErr="";sync();};
+window.v22Card=function(){const c=LS(CF),ok=c&&c.url;return'<div class="card"><div class="sec" style="margin-top:0">☁️ Sincronización en la nube</div>'+(ok?'<div class="foot" id="v22st" style="text-align:left">'+esc(stTxt())+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" onclick="v22Sync()">↻ Sincronizar ahora</button><button class="chip" onclick="v22Link()">🔗 Copiar enlace para otro equipo</button><button class="chip" onclick="v22Off()">Desconectar</button></div>':
+ '<div class="foot" style="text-align:left">Sin configurar: tus registros solo existen en este aparato. Pega la URL y la clave de tu script de Google.</div><div class="row"><div><label>URL del script (termina en /exec)</label><input id="v22url" placeholder="https://script.google.com/macros/s/…/exec"></div><div><label>Clave</label><input id="v22key" type="password"></div></div><button class="chip" onclick="v22Save()">Conectar y sincronizar</button>')+'</div>';};
+const redo=()=>{if(window.regTab)window.regTab();};
+window.v22Save=()=>{const u=(document.getElementById("v22url").value||"").trim(),k=document.getElementById("v22key").value||"";if(!/^https:\/\/script\.google\.com\//.test(u)){alert("La URL debe empezar con https://script.google.com/");return;}put(CF,{url:u,clave:k});lastErr="";redo();sync();};
+window.v22Off=()=>{if(!confirm("¿Desconectar la nube en este aparato? Tus registros locales se conservan."))return;try{localStorage.removeItem(CF);}catch(e){}redo();};
+window.v22Link=async()=>{const c=LS(CF);if(!c)return;const l=location.origin+location.pathname+"#sync="+btoa(unescape(encodeURIComponent(JSON.stringify({u:c.url,k:c.clave}))));try{await navigator.clipboard.writeText(l);alert("Enlace copiado. Contiene tu clave: envíalo solo a ti mismo y ábrelo en el otro equipo.");}catch(e){prompt("Copia este enlace:",l);}};
+try{if(/^#sync=/.test(location.hash)){const o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));if(o&&o.u){put(CF,{url:o.u,clave:o.k});history.replaceState(null,"",location.pathname+location.search);}}}catch(e){}
+setTimeout(sync,1500);setInterval(()=>{if(!document.hidden)sync();},90000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 })();
 
 const SKP="nba_state_v1_",sv=(k,o)=>{try{localStorage.setItem(SKP+k,JSON.stringify(o));}catch(e){}},ld=k=>{try{return JSON.parse(localStorage.getItem(SKP+k)||"null");}catch(e){return null;}},
