@@ -185,7 +185,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
       <div class="foot" style="text-align:left">Se guarda solo en este dispositivo.</div>
     </div>
   </details>
-  <div class="foot">v26</div>
+  <div class="foot">v27</div>
 </div>
 
 <div id="status"></div>
@@ -1431,9 +1431,9 @@ function mergeLog(a,b,tomb,key){const m={};(a||[]).concat(b||[]).forEach(e=>{if(
 const stTxt=()=>lastErr?"⚠️ "+lastErr+" · se reintenta solo":busy?"Sincronizando…":LS(ST)?"✅ Última sincronización: "+new Date(LS(ST)).toLocaleString("es-CL"):"Pendiente";
 const paint=()=>{const e=document.getElementById("v22st");if(e)e.textContent=stTxt();};
 async function sync(){const c=LS(CF);if(!c||!c.url||busy)return;busy=true;paint();
- try{const logs={};LOGS.forEach(k=>logs[k]=LS(k)||[]);MAPK.forEach(k=>{const m=LS(k)||{};logs[k]=Object.keys(m).map(id=>Object.assign({id,ts:m[id].t||0},m[id]));});const tomb=LS(TB)||{};let j;
-  try{const res=await fetch(c.url,{method:"POST",body:JSON.stringify({clave:c.clave,data:{logs,tomb}}),redirect:"follow"});j=await res.json();}catch(e){throw new Error("No se pudo conectar con el script. Revisa la URL y que el acceso sea 'Cualquier persona'.");}
-  if(j.error)throw new Error(j.error);const d=j.data||{},t2=Object.assign({},tomb);Object.keys(d.tomb||{}).forEach(k=>{t2[k]=Math.max(t2[k]||0,d.tomb[k]);});put(TB,t2);let ch=false;
+ try{const logs={};LOGS.forEach(k=>logs[k]=LS(k)||[]);MAPK.forEach(k=>{const m=LS(k)||{};logs[k]=Object.keys(m).map(id=>Object.assign({id,ts:m[id].t||0},m[id]));});const tomb=LS(TB)||{};let j;const kvp=window.v27Pre?await window.v27Pre():{};
+  try{const res=await fetch(c.url,{method:"POST",body:JSON.stringify(Object.assign({clave:c.clave,data:{logs,tomb}},kvp.req||{})),redirect:"follow"});j=await res.json();}catch(e){throw new Error("No se pudo conectar con el script. Revisa la URL y que el acceso sea 'Cualquier persona'.");}
+  if(j.error)throw new Error(j.error);if(window.v27Post)await window.v27Post(j.kv||{},kvp);const d=j.data||{},t2=Object.assign({},tomb);Object.keys(d.tomb||{}).forEach(k=>{t2[k]=Math.max(t2[k]||0,d.tomb[k]);});put(TB,t2);let ch=false;
   LOGS.forEach(k=>{const loc=LS(k)||[],mg=mergeLog(loc,(d.logs||{})[k],t2,k);if(JSON.stringify(mg)!==JSON.stringify(loc)){put(k,mg);ch=true;}});MAPK.forEach(k=>{const m=LS(k)||{};let c2=false;((d.logs||{})[k]||[]).forEach(e=>{const o=m[e.id];if(!o||(o.t||0)<e.ts){const v=Object.assign({},e);delete v.id;delete v.ts;if(v.t==null)v.t=e.ts;m[e.id]=v;c2=true;}});if(c2){put(k,m);ch=true;}});
   put(ST,Date.now());lastErr="";if(ch){const c19=document.getElementById("v19card");if(window.v24repaint&&c19&&!c19.contains(document.activeElement))window.v24repaint("v19");const v=document.getElementById("viewReg");if(v&&!v.classList.contains("hidden")&&window.regTab)window.regTab();}
  }catch(e){lastErr=String(e.message||e);}finally{busy=false;paint();}}
@@ -1524,6 +1524,30 @@ window.v25Rm=function(i){const x=lst()[i];if(!x)return;SS(SK,(LS(SK)||[]).filter
 const o3=window.renderEff;
 window.renderEff=function(R){o3.apply(this,arguments);try{if(!RESTAURANDO&&!window.__v25skip)save(R);}catch(e){}window.__v25skip=false;};
 ["vRe","vAu","vOff","vReal","vNoReal"].forEach(n=>{const f=window[n];if(f)window[n]=function(){const r=f.apply(this,arguments);try{upd();}catch(e){}return r;};});
+})();
+
+/* ===== v27: todo el estado de la app en la nube (última consulta, formularios, tarjetas) ===== */
+(function(){
+const LS=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}},KT="nba_v27_kt",KS="nba_v27_ks";
+const FIX=["nba_form_v1","nba_eff_v1","nba_us_v2","nba_view","nba_worker","nba_v19_S18","nba_v19_S19","nba_v19_ctx","nba_v23_cfg"],SYN=k=>k.indexOf("nba_state_v1_")===0||FIX.indexOf(k)>=0;
+const prev=Storage.prototype.setItem,put=(k,v)=>{try{prev.call(localStorage,k,JSON.stringify(v));}catch(e){}};
+async function gz(s){if(typeof CompressionStream==="undefined")return"r:"+s;const b=await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer(),u=new Uint8Array(b);let bin="";for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return"z:"+btoa(bin);}
+async function ungz(t){if(t.slice(0,2)==="r:")return t.slice(2);const bin=atob(t.slice(2)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();}
+const pack=async s=>s.length>1500?await gz(s):"r:"+s;
+let timer=null;const tick=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(window.v22Sync)window.v22Sync();},6000);};
+Storage.prototype.setItem=function(k,v){if(this===localStorage&&SYN(k)&&!window.__v27apply&&!window.RESTAURANDO&&localStorage.getItem(k)!==String(v)){const kt=LS(KT)||{};kt[k]=Date.now();put(KT,kt);tick();}return prev.apply(this,arguments);};
+window.v27Pre=async function(){const kt=LS(KT)||{},ks=LS(KS)||{},req={kv:{},kvmeta:{}},pushed={};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!SYN(k))continue;const lt=kt[k]||0;req.kvmeta[k]=Math.max(lt,ks[k]||0);if(lt>(ks[k]||0)){req.kv[k]={ts:lt,v:await pack(localStorage.getItem(k))};pushed[k]=lt;}}
+ return{req,pushed};};
+window.v27Post=async function(kvIn,kvp){const kt=LS(KT)||{},ks=LS(KS)||{};Object.keys(kvp.pushed||{}).forEach(k=>{ks[k]=kvp.pushed[k];});let real=false,any=false;
+ for(const k of Object.keys(kvIn||{})){const e=kvIn[k];if(!SYN(k)||e.ts<=(kt[k]||0))continue;let v=await ungz(e.v);
+  if(k==="nba_state_v1_ui"){try{const o=JSON.parse(v);o.scr={};v=JSON.stringify(o);}catch(_){}}
+  window.__v27apply=true;try{prev.call(localStorage,k,v);}finally{window.__v27apply=false;}kt[k]=ks[k]=e.ts;any=true;if(k!=="nba_state_v1_ui")real=true;}
+ put(KT,kt);put(KS,ks);if(any&&real)notice();};
+function notice(){const ae=document.activeElement,idle=!ae||!/INPUT|TEXTAREA|SELECT/.test(ae.tagName),last=+sessionStorage.getItem("v27r")||0;
+ if(performance.now()<25000&&idle&&Date.now()-last>60000){sessionStorage.setItem("v27r",String(Date.now()));location.reload();return;}
+ if(document.getElementById("v27bar"))return;const d=document.createElement("div");d.id="v27bar";d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7c3aed;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px";
+ d.innerHTML='<span>☁️ Hay consultas más nuevas de otro aparato.</span><button class="chip" onclick="location.reload()">Actualizar</button>';document.body.appendChild(d);}
 })();
 
 const SKP="nba_state_v1_",sv=(k,o)=>{try{localStorage.setItem(SKP+k,JSON.stringify(o));}catch(e){}},ld=k=>{try{return JSON.parse(localStorage.getItem(SKP+k)||"null");}catch(e){return null;}},
