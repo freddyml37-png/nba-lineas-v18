@@ -1157,7 +1157,7 @@ const adjP=(mu,sd,L,k)=>L>0?1-PHI((Math.ceil(L)-0.5-(L+ADJ.lam[k]*(mu-L)))/(sd*A
 const NB=15,BCF="nba_v23_cfg";
 function biasPTS(){const cf=LS(BCF)||{};if(cf.bias===false)return{f:0,n:0,rb:0,on:false};const q=[];(LS(L18)||[]).forEach(e=>{const x=e.s&&e.s.PTS,y=e.res&&e.res.PTS,m=x&&(x.mu0!=null?x.mu0:x.mu);if(y!=null&&m>5)q.push((y-m)/m);});
  const n=q.length,rb=n?q.reduce((a,b)=>a+b,0)/n:0;return{f:Math.max(-0.2,Math.min(0.2,rb*n/(n+NB))),n,rb,on:true};}
-const fresh=()=>({key:"",real:null,min:null,adjMan:null,adjAuto:0,off:{},co:{},cu:{},ln:{},act:{},played:null,per:null,clk:"",remMan:null,pf:null,mk:null,mkOn:false,live:null});
+const fresh=()=>({key:"",real:null,min:null,minMan:null,adjMan:null,adjAuto:0,off:{},co:{},cu:{},ln:{},act:{},played:null,per:null,clk:"",remMan:null,pf:null,mk:null,mkOn:false,live:null});
 let S=Object.assign(fresh(),LS("nba_v19_S18")||{}),T=Object.assign(fresh(),LS("nba_v19_S19")||{});
 const G=id=>id==="v19"?T:S,keep=()=>{SS("nba_v19_S18",S);SS("nba_v19_S19",T);};
 
@@ -1186,10 +1186,10 @@ function liveCtx(s,mins){const per=parseInt(s.per);if(!per)return null;const c=S
  const tot=el>0.12?w*(pl/el)+(1-w)*mins:mins,bl=per>=3&&diff!=null&&diff>=(per>=4?18:25)?0.6:1;let rem=Math.min(remG,Math.max(0,tot-pl))*bl;const pf=Math.max(0,num(s.pf)),ex=Math.max(0,pf-(per<=3?per:4)),fm=pf>=6?0:ex>0?Math.max(0.35,1-0.18*ex-(pf>=5?0.1:0)):1,rem0=rem;rem*=fm;if(s.remMan!=null&&s.remMan>=0)rem=s.remMan;
  return{per,remG,el,pl,rem,tot:pl+rem,wl:pl/(pl+20),bl,diff,pf,fm,rem0};}
 
-function calc(R,s,id,lv){const V=window.__V18,pl=V.pl,st=R.st,mins=s.min,adj=(s.adjMan!=null?s.adjMan:s.adjAuto||0)/100,re=s.real,l19=id==="v19";
+function calc(R,s,id,lv){const V=window.__V18,pl=V.pl,st=R.st,mins=s.min,adj=(s.adjMan!=null?s.adjMan:s.adjAuto||0)/100,b0=defMin(R,V),ds=dmS(R,s),cm=(s.adjMan!=null||!(b0>0)||b0+ds<=0)?1:b0/(b0+ds),re=s.real,l19=id==="v19";
  const pT=re?re.pT:R.pT,pR=re?re.pR:R.pR,dR=re?re.dR:R.dR,bs=re?re.bs:R.bs,base=proyectar(mins,st,pT,pR,dR,R.dias,bs),ff=factorDesc(R.dias)[0],fp=((pT+pR)/2)/bs.bp,fd=dR/bs.bd;
  let m3=0,a3=0,tm=0;pl.forEach(g=>{const p=pFG(g["3PT"]);m3+=p[0];a3+=p[1];tm+=g.MIN;});
- const pc3=(m3+0.36*60)/(a3+60),pa=tm?a3/tm:0.2,mu={PTS:base.pts*(1+adj),REB:base.reb*(1+adj/2),AST:base.ast*(1+adj),"3PM":mins*pa*fp*ff*(1+adj)*pc3*Math.min(1.08,Math.max(0.92,fd))};
+ const pc3=(m3+0.36*60)/(a3+60),pa=tm?a3/tm:0.2,mu={PTS:base.pts*(1+adj)*cm,REB:base.reb*(1+adj/2)*cm,AST:base.ast*(1+adj)*cm,"3PM":mins*pa*fp*ff*(1+adj)*cm*pc3*Math.min(1.08,Math.max(0.92,fd))};
  const bp=biasPTS(),mu0=mu.PTS;mu.PTS*=1+bp.f;const e2=Math.min(1.25,Math.max(0.8,mins/(st.min_prom||mins))),FL={PTS:4,REB:1.6,AST:1.4,"3PM":0.9},out={};
  KS.forEach(k=>{const v=pl.map(g=>val(g,k)).filter(x=>x!=null&&!isNaN(x)),sr=Math.max(FL[k],sd0(v)*Math.sqrt(e2)),sd=Math.sqrt(sr*sr+(0.06*mu[k])**2),L=l19?(s.ln[k]>0?s.ln[k]:null):((s.mkOn&&s.mk&&s.mk.d&&s.mk.d[k]?s.mk.d[k].line:R.lineas[k])||null);
   if(l19&&lv){const a=num(s.act[k]),rt=(1-lv.wl)*mu[k]/mins+lv.wl*(lv.pl>3?a/lv.pl:mu[k]/mins),mr=rt*lv.rem,sdr=Math.max(0.3,Math.sqrt((sd*Math.sqrt(lv.rem/mins))**2+(0.12*mr)**2)),t=L?Math.ceil(L):0;
@@ -1228,9 +1228,13 @@ window.vMkUse=function(id){const s=G(id);if(!s.mk||!s.mk.d)return;s.mkOn=true;KS
 window.vMkOff=function(id){const s=G(id);s.mkOn=false;if(id==="v19")s.ln=Object.assign({},window.__V18R.lineas);repaint(id);};
 window.v28Set=function(d){S.mk=d;T.mk=d;repaint("v18");repaint("v19");};
 function gev(R,id,s){if(id==="v19"){const L=s.live;return L&&L.fcl?{eid:L.eid,ini:L.ini,fcl:L.fcl,hcl:L.hcl}:null;}return window.v24ev?window.v24ev(R):(R.fecha?{fcl:R.fecha}:null);}
+function dmS(R,s){try{const v=ausList(R).filter(x=>onA(s,x)).map(x=>+x.dm||0).filter(x=>x!==0).sort((a,b)=>Math.abs(b)-Math.abs(a)),W=[1,0.25,0.1,0.05];return Math.max(-6,Math.min(6,v.reduce((a,x,i)=>a+x*(W[i]!=null?W[i]:0.05),0)));}catch(e){return 0;}}
+function defMin(R,V,s){const m=R&&R.st&&R.st.min_prom>0?R.st.min_prom:0,b=m>0?m:minAuto(V.pl,R?R.min:0).v;return s?Math.max(10,Math.min(42,Math.round((b+dmS(R,s))*10)/10)):b;}
 function card(R,id){const V=window.__V18,l19=id==="v19",au=minAuto(V.pl,R.min),key=V.j.id+"|"+R.rival+"|"+(l19?"":R.fecha);let s=G(id);
- if(s.key!==key){s=fresh();s.key=key;s.min=au.v;if(l19)s.ln=Object.assign({},R.lineas);if(l19)T=s;else S=s;}
- const AL=ausList(R);s.adjAuto=Math.min(40,AL.reduce((a,x)=>a+(onA(s,x)?x.adj:0),0));const adjV=s.adjMan!=null?s.adjMan:s.adjAuto,lv=l19&&s.per?liveCtx(s,s.min):null,c=calc(R,s,id,lv),C=fitB(l19?L19:L18);KS.forEach(k=>{c.out[k].pc=calP(c.out[k].po,C);});
+ if(s.key!==key){s=fresh();s.key=key;s.min=defMin(R,V,s);s.minMan=null;if(l19)s.ln=Object.assign({},R.lineas);if(l19)T=s;else S=s;}
+ const dm0=defMin(R,V,s),dsum=dmS(R,s),dmB=defMin(R,V);
+ if(s.minMan===undefined)s.minMan=(Math.abs(s.min-dm0)<0.05||Math.abs(s.min-dmB)<0.05||Math.abs(s.min-au.v)<0.05)?null:s.min;s.min=s.minMan!=null?s.minMan:dm0;
+ const AL=ausList(R);s.adjAuto=Math.max(-30,Math.min(40,AL.filter(x=>onA(s,x)).map(x=>+x.adj||0).filter(x=>x!==0).sort((a,b)=>Math.abs(b)-Math.abs(a)).reduce((a,x,i)=>a+x*([1,0.25,0.1,0.05][i]!=null?[1,0.25,0.1,0.05][i]:0.05),0)));const adjV=s.adjMan!=null?s.adjMan:s.adjAuto,lv=l19&&s.per?liveCtx(s,s.min):null,c=calc(R,s,id,lv),C=fitB(l19?L19:L18);KS.forEach(k=>{c.out[k].pc=calP(c.out[k].po,C);});
  guardar(R,c,id,gev(R,id,s),lv);keep();
  const tiles=KS.map(k=>{const x=c.out[k];return'<div class="stat"><div class="k">'+NM[k]+(lv?' final':'')+'</div><div class="v">'+r(x.mu,1)+'</div><div class="s">± '+r(x.sd,1)+(lv?' · ya '+x.act:' · 80%: '+Math.max(0,Math.round(x.mu-1.28*x.sd))+'–'+Math.round(x.mu+1.28*x.sd))+(k==="3PM"&&!lv?' · '+r(c.pa3,1)+' int. al '+r(c.pc3*100,0)+'%':'')+'</div></div>';}).join("");
  const act=l19?KS:KS.filter(k=>c.out[k].L);let rows="",flags="";
@@ -1246,7 +1250,7 @@ function card(R,id){const V=window.__V18,l19=id==="v19",au=minAuto(V.pl,R.min),k
   '<div class="lv"><span>Línea 1 · MPG proyectados (pre-partido)</span><b>'+r(s.min,1)+' min</b></div><div class="lv"><span>Línea 2 · Minutos jugados (boxscore)</span><b>'+inp("v19pl",s.played,70)+'</b></div><div class="lv"><span>Faltas personales (PF) acumuladas</span><b>'+inp("v19pf",s.pf,60)+'</b></div>'+
   (lv?'<div class="lv"><span>Restan al partido → al jugador (proy.) → total</span><b>'+r(lv.remG,1)+' → '+r(lv.rem,1)+' → '+r(lv.tot,1)+' min</b></div>'+fouls:'');}
  return'<div class="card" id="'+id+'card"><div class="sec" style="margin-top:0">'+(l19?'🔴 V19 EN VIVO':'🧠 Modelo v18')+' · '+esc(R.nom)+' vs '+esc(R.rival)+'</div>'+live+
- '<div class="leg"><span>Sesgo de puntos: '+(c.bp.on?(c.bp.n<3?'aún sin datos suficientes':'corrección '+(c.bp.f*100).toFixed(1)+'% (real vs proyectado: '+(c.bp.rb*100).toFixed(1)+'%, n='+c.bp.n+', gradual)'):'desactivada')+'</span><button class="chip" onclick="v23Bias()">'+(c.bp.on?'Desactivar':'Activar')+'</button></div><div class="leg"><span>Ajuste v26: la proyección se ancla a la línea (PTS 25% modelo, resto 50%) y la dispersión se ensancha ×1,2. El Under exige más ventaja (8 pts) por su mal historial.</span></div><div class="leg"><span>Calibración '+(l19?'V19':'V18')+': factor b='+C.b.toFixed(2)+' con '+C.n+' lecturas · '+(C.n<10?'muestra chica, casi sin ajuste':C.b<0.9?'encoge las probabilidades hacia 50%':'sin ajuste relevante')+'. La señal usa la probabilidad calibrada.</span></div><div class="leg"><span>Minutos auto: '+au.v+' ('+(au.ok?'últimos '+au.n+' partidos'+(au.out?', '+au.out+' outlier(s) &lt;75% de la mediana descartado(s)':''):'pocos datos, uso tu slider')+')</span></div>'+
+ '<div class="leg"><span>Sesgo de puntos: '+(c.bp.on?(c.bp.n<3?'aún sin datos suficientes':'corrección '+(c.bp.f*100).toFixed(1)+'% (real vs proyectado: '+(c.bp.rb*100).toFixed(1)+'%, n='+c.bp.n+', gradual)'):'desactivada')+'</span><button class="chip" onclick="v23Bias()">'+(c.bp.on?'Desactivar':'Activar')+'</button></div><div class="leg"><span>Ajuste v26: la proyección se ancla a la línea (PTS 25% modelo, resto 50%) y la dispersión se ensancha ×1,2. El Under exige más ventaja (8 pts) por su mal historial.</span></div><div class="leg"><span>Calibración '+(l19?'V19':'V18')+': factor b='+C.b.toFixed(2)+' con '+C.n+' lecturas · '+(C.n<10?'muestra chica, casi sin ajuste':C.b<0.9?'encoge las probabilidades hacia 50%':'sin ajuste relevante')+'. La señal usa la probabilidad calibrada.</span></div><div class="leg"><span>Minutos auto: '+r(dm0,1)+' (promedio real de los '+(R.st&&R.st.n?R.st.n:'?')+' partidos de la muestra'+(dsum?', '+(dsum>0?'+':'')+r(dsum,1)+' min por ausentes':'')+') · referencia últimos 8 sin atípicos: '+au.v+(au.ok?'':' (pocos datos)')+'</span></div>'+
  '<div class="row r3" style="margin-top:8px"><div><label>'+(l19?'MPG pre-partido':'Minutos')+'</label>'+inp(id+"min",s.min,70)+'</div><div><label>Ausentes (% uso)</label>'+inp(id+"adj",r(adjV,1),70)+'</div><div><label>&nbsp;</label><button class="chip" style="width:100%" onclick="vRe(\''+id+'\')">Recalcular</button></div></div>'+
  (chips?'<div style="margin:4px 0">'+chips+'</div>':'')+'<div class="leg" style="margin-bottom:8px"><span>Ausentes: se calculan con la tarjeta V20 (pestaña Match, últimas 36 h) y con lo consultado en Jugador ausente; sin consulta = 0. Editar el campo lo fija a mano.</span><button class="chip" onclick="vAu(\''+id+'\')">Minutos auto</button></div>'+
  '<div class="grid2">'+tiles+'</div><div class="leg" style="margin-top:8px"><span>Ritmo/defensa: '+(s.real?'boxscores reales ('+s.real.nT+' y '+s.real.nR+' partidos): pace '+r(s.real.pT,1)+' / '+r(s.real.pR,1)+' · DefRtg rival '+r(s.real.dR,1):'tablas fijas del código')+'</span></div>'+
@@ -1254,7 +1258,7 @@ function card(R,id){const V=window.__V18,l19=id==="v19",au=minAuto(V.pl,R.min),k
  mkHtml(R,id,s,c,C)+(rows?'<div class="sec">'+(l19?'En vivo: acumulado, línea y cuotas (todo editable)':'Línea vs modelo (líneas de la pestaña Líneas)')+'</div><div class="scroll"><table><thead><tr><th class="l">Stat</th>'+(l19?'<th>Ya</th><th>Línea</th>':'<th>Línea</th>')+'<th>'+(l19?'Final':'Proy.')+'</th><th>Over / Under</th><th>Cal. O / U</th>'+(l19?'':'<th>Hist.</th>')+'<th>Cuota O</th><th>Cuota U</th><th>Ventaja</th><th>EV</th><th class="l">Señal</th><th>Apostar</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+combo+flags+'<div class="foot" style="text-align:left">Over = llega a la línea (≥ techo). Ventaja = tu prob. − prob. implícita sin margen. Cuotas decimales. Registro y calibración: pestaña 📈 Registro.</div>':'<div class="msg info" style="margin-top:8px">Escribe líneas en la pestaña 📋 Líneas para ver probabilidades, cuotas y señal.</div>')+'</div>';}
 
 function repaint(id){const el=$$(id+"card");if(el&&window.__V18R)el.outerHTML=card(window.__V18R,id);}
-function readDom(id){const s=G(id),g=i=>{const e=$$(i);return e?parseFloat(String(e.value).replace(",",".")):NaN;},m=g(id+"min");if(m>0)s.min=m;const a=g(id+"adj");s.adjMan=isNaN(a)||Math.abs(a-s.adjAuto)<0.05?null:a;
+function readDom(id){const s=G(id),g=i=>{const e=$$(i);return e?parseFloat(String(e.value).replace(",",".")):NaN;},m=g(id+"min");if(m>0){s.min=m;const d0=(window.__V18R&&window.__V18)?defMin(window.__V18R,window.__V18,s):null;s.minMan=d0!=null&&Math.abs(m-d0)<0.05?null:m;}const a=g(id+"adj");s.adjMan=isNaN(a)||Math.abs(a-s.adjAuto)<0.05?null:a;
  KS.concat(["COMBO"]).forEach(k=>{const o=g(id+"o_"+k),u=g(id+"u_"+k);s.co[k]=o>1?o:null;s.cu[k]=u>1?u:null;});
  if(id==="v19"){KS.forEach(k=>{const a=g("v19a_"+k),l=g("v19l_"+k);if(!isNaN(a))s.act[k]=a;s.ln[k]=l>0?l:null;});const p=g("v19per");s.per=p>0?p:null;s.clk=($$("v19clk")||{value:""}).value;const pl=g("v19pl");s.played=isNaN(pl)?null:pl;const rm=g("v19rem");s.remMan=isNaN(rm)?null:rm;const pf=g("v19pf");s.pf=isNaN(pf)?null:pf;}}
 window.v23Bias=()=>{const c=LS(BCF)||{};c.bias=(c.bias===false);SS(BCF,c);repaint("v18");repaint("v19");};
@@ -1285,7 +1289,7 @@ function betsHtml(){gradeAll();const all=[];[[L18,"V18"],[L19,"V19"]].forEach(a=
 window.v25Load=function(sn){window.__V18=sn.ctx;const R=sn.R,j=sn.ctx.j,q=sn.s18||{},mk=()=>({min:q.min||R.min,adjMan:q.adjMan==null?null:q.adjMan,off:q.off||{},real:q.real||null});
  S=Object.assign(fresh(),mk(),{key:j.id+"|"+R.rival+"|"+R.fecha});T=Object.assign(fresh(),mk(),{key:j.id+"|"+R.rival+"|",ln:Object.assign({},R.lineas)});keep();};
 window.vRe=id=>{readDom(id);repaint(id);};
-window.vAu=id=>{readDom(id);G(id).min=minAuto(window.__V18.pl,window.__V18R.min).v;repaint(id);};
+window.vAu=id=>{readDom(id);G(id).min=defMin(window.__V18R,window.__V18,G(id));G(id).minMan=null;repaint(id);};
 window.vOff=(id,i,on)=>{readDom(id);const x=ausList(window.__V18R)[i];if(x)G(id).off[x.a]=on?0:1;repaint(id);};
 window.vNoReal=()=>{readDom("v18");readDom("v19");S.real=T.real=null;repaint("v18");repaint("v19");};
 window.vReal=async function(){readDom("v18");readDom("v19");const R=window.__V18R,st=$$("v18st")||$$("v19st");
