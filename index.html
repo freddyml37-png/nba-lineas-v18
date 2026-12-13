@@ -187,7 +187,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
       <div class="foot" style="text-align:left">Se guarda solo en este dispositivo.</div>
     </div>
   </details>
-  <div class="foot">v31 · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
+  <div class="foot">v32 · apuestas V20 · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
 </div>
 
 <div id="status"></div>
@@ -1469,14 +1469,45 @@ function det20(e){const rm=e.res?e.res.a-e.res.b:null,w=(a,b)=>a>b?e.nA:e.nB,ok=
  if(e.res){const m0=Math.abs(rm-(e.a0-e.b0)),m1=Math.abs(rm-(A1(e)-B1(e))),t0=Math.abs(e.res.a+e.res.b-(e.a0+e.b0)),t1=Math.abs(e.res.a+e.res.b-(A1(e)+B1(e)));
   h+='<p style="margin:4px 0"><b>Ganador:</b> original '+ic(ok(e.a0,e.b0))+' · con lesionados '+ic(ok(A1(e),B1(e)))+'</p><p style="margin:4px 0"><b>Margen:</b> error '+m0.toFixed(1)+' → '+m1.toFixed(1)+' pts ('+(m1<m0?'los lesionados lo acercaron':m1>m0?'el original estuvo más cerca':'igual')+')</p><p style="margin:4px 0"><b>Total:</b> error '+t0.toFixed(1)+' → '+t1.toFixed(1)+' pts ('+(t1<t0?'los lesionados lo acercaron':t1>t0?'el original estuvo más cerca':'igual')+')</p>';}
  else h+='<p style="margin:4px 0">'+(e.nota?'⚠️ '+esc(e.nota):'Pendiente de resultado')+'</p>';
- return h+(e.inj.length?'<p style="margin:4px 0"><b>Lesionados considerados:</b> '+e.inj.map(esc).join(' · ')+'</p>':'');}
+ return h+bet32(e)+(e.inj.length?'<p style="margin:4px 0"><b>Lesionados considerados:</b> '+e.inj.map(esc).join(' · ')+'</p>':'');}
+/* v32: apuestas sobre los partidos de la tarjeta V20 (ganador y total de puntos) */
+const bn32=v=>{const x=parseFloat(String(v).replace(",","."));return isNaN(x)?null:x;};
+function g32(e){const b=e.bet||{},o={},w=b.w,t=b.t;
+ if(w&&w.on&&w.odds>1){const st=w.stake>0?w.stake:1,x={odds:w.odds,st,r:null,pl:0};if(e.res){const pa=(w.pick||"A")==="A",win=pa?e.res.a>e.res.b:e.res.b>e.res.a;x.r=win?"W":"L";x.pl=win?st*(w.odds-1):-st;}o.w=x;}
+ if(t&&t.line>0&&t.odds>1){const st=t.stake>0?t.stake:1,x={odds:t.odds,st,side:t.side==="UNDER"?"UNDER":"OVER",line:t.line,r:null,pl:0};if(e.res){const tot=e.res.a+e.res.b;if(tot===t.line){x.r="P";}else{const ov=tot>t.line,win=x.side==="OVER"?ov:!ov;x.r=win?"W":"L";x.pl=win?st*(t.odds-1):-st;}}o.t=x;}
+ return o;}
+function res32(e){const g=g32(e);if(!g.w&&!g.t)return"";const ic=x=>x.r==="W"?"✅ Acertó":x.r==="L"?"❌ Falló":x.r==="P"?"➖ Nula (devuelta)":"⏳ Pendiente",pl=x=>x.r&&x.r!=="P"?" · "+(x.pl>=0?"+":"")+x.pl.toFixed(2)+" u":"";
+ return(g.w?"<div>Ganador: "+ic(g.w)+pl(g.w)+"</div>":"")+(g.t?"<div>Total "+(g.t.side==="OVER"?"Over":"Under")+" "+g.t.line+": "+ic(g.t)+(e.res?" (real "+(e.res.a+e.res.b)+")":"")+pl(g.t)+"</div>":"");}
+function bet32(e){const b=e.bet||{},w=b.w||{},t=b.t||{},hasP=e.a1!=null&&e.b1!=null,fav=(hasP?e.a1>=e.b1:A1(e)>=B1(e))?"A":"B",pk=w.on&&w.pick?w.pick:fav,pn=pk==="A"?e.nA:e.nB,tp=hasP?e.a1+e.b1:A1(e)+B1(e),
+ iS="padding:6px 8px;font-size:14px;width:76px",v=x=>x==null?"":x,inp=(c,x,ph)=>'<input class="'+c+'" type="number" inputmode="decimal" step="0.01" placeholder="'+(ph||"")+'" value="'+v(x)+'" style="'+iS+'" onchange="v32Save(this)">';
+ return'<div class="bet32" data-id="'+esc(e.id)+'" data-p="'+fav+'" style="margin:10px 0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px"><div style="font-weight:700;margin-bottom:6px">💰 Apuestas a este partido</div>'+
+ '<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--txt)"><input type="checkbox" class="bw-on" style="width:auto" '+(w.on?"checked":"")+' onchange="v32Save(this)"> Apostado al ganador proyectado: <b style="color:var(--acc)">'+esc(pn)+'</b></label>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><div><label>Cuota</label>'+inp("bw-o",w.odds,"1.85")+'</div><div><label>Stake (u)</label>'+inp("bw-s",w.stake,"1")+'</div></div>'+
+ '<div style="font-weight:600;font-size:13px;margin-bottom:4px">Total de puntos <span style="color:var(--mut);font-weight:400">(proyectado con lesionados: '+r(tp,1)+')</span></div>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap"><div><label>Pts totales</label>'+inp("bt-l",t.line,"224.5")+'</div><div><label>Lado</label><select class="bt-d" style="padding:6px 8px;font-size:14px" onchange="v32Save(this)"><option value="OVER"'+(t.side!=="UNDER"?" selected":"")+'>Over</option><option value="UNDER"'+(t.side==="UNDER"?" selected":"")+'>Under</option></select></div><div><label>Cuota</label>'+inp("bt-o",t.odds,"1.90")+'</div><div><label>Stake (u)</label>'+inp("bt-s",t.stake,"1")+'</div></div>'+
+ '<div class="bres" style="margin-top:8px;font-size:13px">'+res32(e)+'</div><div class="foot" style="text-align:left;margin-top:4px">La apuesta cuenta cuando hay cuota (y línea en el total). Stake vacío = 1 u.</div></div>';}
+window.v32Save=function(el){const bx=el.closest(".bet32");if(!bx)return;const L=LS(L20)||[],e=L.find(x=>x.id===bx.dataset.id);if(!e)return;const q=c=>bx.querySelector(c),n=c=>bn32(q(c).value),bet=e.bet||{},w=bet.w||{},t=bet.t||{};
+ w.on=q(".bw-on").checked;w.odds=n(".bw-o");w.stake=n(".bw-s");if(w.on){if(!w.pick)w.pick=bx.dataset.p;}else delete w.pick;
+ t.line=n(".bt-l");t.side=q(".bt-d").value;t.odds=n(".bt-o");t.stake=n(".bt-s");
+ bet.w=w;bet.t=t;e.bet=bet;e.ts=Date.now();SS(L20,L);
+ const s=document.getElementById("v32stats");if(s)s.outerHTML=v32Stats();const rs=q(".bres");if(rs)rs.innerHTML=res32(e);};
+function v32Stats(){const A=LS(L20)||[],R={w:[],o:[],u:[]};A.forEach(e=>{const g=g32(e);if(g.w)R.w.push(g.w);if(g.t)(g.t.side==="UNDER"?R.u:R.o).push(g.t);});
+ const fp=x=>x==null?"–":Math.round(x*100)+"%",s2=x=>(x>=0?"+":"")+x.toFixed(2);
+ const sm=a=>{const d=a.filter(x=>x.r==="W"||x.r==="L"),w=d.filter(x=>x.r==="W").length,st=d.reduce((s,x)=>s+x.st,0),pl=d.reduce((s,x)=>s+x.pl,0);
+  return{n:a.length,pend:a.filter(x=>!x.r).length,w,l:d.length-w,p:a.filter(x=>x.r==="P").length,pct:d.length?w/d.length:null,be:st?d.reduce((s,x)=>s+x.st/x.odds,0)/st:null,od:a.length?a.reduce((s,x)=>s+x.odds,0)/a.length:null,st,pl,roi:st?pl/st:null,dn:d.length};};
+ const row=(t,a,b)=>{const q=sm(a),dif=q.pct!=null&&q.be!=null?q.pct-q.be:null;return"<tr><td class=\"l\">"+(b?"<b>"+t+"</b>":t)+"</td><td>"+q.n+"</td><td>"+q.pend+"</td><td>"+q.w+"</td><td>"+q.l+"</td><td>"+q.p+"</td><td><b>"+fp(q.pct)+"</b></td><td>"+fp(q.be)+"</td><td class=\""+(dif==null?"":dif>=0?"ok":"no")+"\">"+(dif==null?"–":(dif>=0?"+":"")+Math.round(dif*100)+" pts")+"</td><td>"+(q.od==null?"–":q.od.toFixed(2))+"</td><td>"+q.st.toFixed(1)+"</td><td class=\""+(q.dn?q.pl>=0?"ok":"no":"")+"\">"+(q.dn?s2(q.pl):"–")+"</td><td>"+(q.roi==null?"–":Math.round(q.roi*100)+"%")+"</td></tr>";};
+ const tot=R.o.concat(R.u),all=R.w.concat(tot);
+ return'<div id="v32stats"><div class="sec">📊 Medición de apuestas a los partidos</div>'+(all.length?"":'<div class="foot" style="text-align:left">Aún no hay apuestas. Abre un registro en "Registros por partido", marca el ganador o escribe línea y cuota del total.</div>')+
+ '<div class="scroll"><table><thead><tr><th class="l">Mercado</th><th>Apuestas</th><th>Pend.</th><th>Aciertos</th><th>Fallos</th><th>Nulas</th><th>% Acierto</th><th>Necesario</th><th>Dif.</th><th>Cuota media</th><th>Stake</th><th>Unid.</th><th>ROI</th></tr></thead><tbody>'+row("Ganador",R.w)+row("Total Over",R.o)+row("Total Under",R.u)+row("Total de puntos (Over + Under)",tot)+row("GENERAL",all,true)+"</tbody></table></div>"+
+ '<div class="foot" style="text-align:left">Pend. = partido sin resultado todavía (pulsa "Actualizar resultados"). Nula = el total cayó justo en la línea (se devuelve el stake). Necesario = % de acierto mínimo para no perder según tus cuotas (ponderado por stake); Dif. verde = tu acierto supera ese mínimo. ROI = ganancia ÷ stake resuelto. Con pocas apuestas una racha domina el resultado.</div></div>';}
+
 window.v20RegHtml=function(){const A=LS(L20)||[],Rs=A.filter(e=>e.res),kv=kV20(),rm=e=>e.res.a-e.res.b;
  let h='<div class="card"><div class="sec" style="margin-top:0">🩺 Tarjeta V20 (Match)</div><div class="foot" style="text-align:left">'+A.length+' análisis guardados · '+Rs.length+' con resultado · '+(A.length-Rs.length)+' pendientes.</div>';
  if(Rs.length){const m=f=>Rs.reduce((s,e)=>s+f(e),0)/Rs.length,m0=m(e=>Math.abs(rm(e)-(e.a0-e.b0))),m1=m(e=>Math.abs(rm(e)-(A1(e)-B1(e)))),t0=m(e=>Math.abs(e.res.a+e.res.b-(e.a0+e.b0))),t1=m(e=>Math.abs(e.res.a+e.res.b-(A1(e)+B1(e)))),
   w0=Rs.filter(e=>(rm(e)>0)===(e.a0>e.b0)).length,w1=Rs.filter(e=>(rm(e)>0)===(A1(e)>B1(e))).length,mj=Rs.filter(e=>Math.abs(rm(e)-(A1(e)-B1(e)))<Math.abs(rm(e)-(e.a0-e.b0))).length;
   h+='<div class="sec">Calibración del efecto de lesionados</div><div class="scroll"><table><thead><tr><th class="l">Métrica</th><th>Original</th><th>Con lesionados</th></tr></thead><tbody><tr><td class="l">Error medio del margen (pts)</td><td>'+m0.toFixed(1)+'</td><td class="'+(m1<=m0?'ok':'no')+'">'+m1.toFixed(1)+'</td></tr><tr><td class="l">Error medio del total (pts)</td><td>'+t0.toFixed(1)+'</td><td class="'+(t1<=t0?'ok':'no')+'">'+t1.toFixed(1)+'</td></tr><tr><td class="l">Ganador acertado</td><td>'+w0+'/'+Rs.length+'</td><td class="'+(w1>=w0?'ok':'no')+'">'+w1+'/'+Rs.length+'</td></tr></tbody></table></div>'+
   '<div class="foot" style="text-align:left">El ajuste por lesionados acercó el margen en '+mj+' de '+Rs.length+' partidos. Factor k aplicado = '+kv.k.toFixed(2)+(kv.fixed?' (fijo en 1 hasta '+MINK+' partidos resueltos; con tus '+kv.n+' la estimación sería '+kv.est.toFixed(2)+')':' (estimado con '+kv.n+' partidos)')+'. 1 = efecto completo, 0 = ignorar lesionados. Estas métricas evalúan siempre el efecto completo (k=1). Un partido de NBA tiene mucho ruido (el margen real suele errar ~13 pts), así que k se mueve despacio y hacen falta decenas de partidos.</div>';}
- h+='<details class="iy" ontoggle="'+tg+'"><summary><b class="pm">＋</b> Registros por partido <small style="color:var(--mut)">('+A.length+' registros)</small></summary><div class="iyl">';
+ h+=v32Stats();h+='<details class="iy" ontoggle="'+tg+'"><summary><b class="pm">＋</b> Registros por partido <small style="color:var(--mut)">('+A.length+' registros)</small></summary><div class="iyl">';
  h+=A.length?A.slice().sort((a,b)=>b.ts-a.ts).map(e=>'<details class="iy" ontoggle="'+tg+'"><summary><b class="pm">＋</b> '+esc(e.nA)+' vs '+esc(e.nB)+' <small style="color:var(--mut)">'+esc(e.fecha)+(e.hcl?' '+esc(e.hcl)+' (Chile)':'')+'</small> <button class="chip" style="float:right;padding:4px 10px" onclick="event.preventDefault();event.stopPropagation();vDel20(\''+e.id+'\')">🗑 Borrar</button></summary><div class="iyl">'+
   det20(e)+'</div></details>').join(""):'<div class="foot" style="text-align:left">Sin registros todavía. Se guardan al analizar un partido en Match.</div>';
  return h+'</div></details></div>';};
