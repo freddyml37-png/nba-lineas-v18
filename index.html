@@ -187,7 +187,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
       <div class="foot" style="text-align:left">Se guarda solo en este dispositivo.</div>
     </div>
   </details>
-  <div class="foot">v33 · apuestas y cancha V20 · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
+  <div class="foot">v34 · apuestas, cancha y márgenes V20 · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
 </div>
 
 <div id="status"></div>
@@ -1509,6 +1509,25 @@ async function v32Backfill(){const L=LS(L20)||[],need=L.filter(e=>e.hA==null);if
  if(k)SS(L20,L);return k;}
 window.v32Bf=async function(force){const st=document.getElementById("v32locst");if(st)st.textContent="Buscando local/visita de cada partido…";let k=0;try{k=await v32Backfill();}catch(_){}
  const s=document.getElementById("v32loc");if(s)s.outerHTML=v32Loc(true);if(force&&!k){const t=document.getElementById("v32locst");if(t)t.textContent="No se pudo obtener más datos de cancha (revisa la conexión).";}};
+/* v34: margen real del equipo local (para hándicap) */
+function mg32(K){if(!K.length)return"";const mh=K.map(e=>e.hA?e.res.a-e.res.b:e.res.b-e.res.a),av=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null,
+ md=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),h=s.length;return h%2?s[(h-1)/2]:(s[h/2-1]+s[h/2])/2;},
+ f=x=>x==null?"–":x.toFixed(1),sg=x=>x==null?"–":(x>=0?"+":"")+x.toFixed(1),pc=(k,n)=>n?'<td class="'+(k/n>=0.55?"ok":k/n<0.45?"no":"")+'">'+k+"/"+n+" · <b>"+Math.round(k/n*100)+"%</b></td>":"<td>–</td>",
+ W=mh.filter(x=>x>0),Lo=mh.filter(x=>x<0).map(x=>-x),N=mh.length;
+ let h='<div class="sec">📏 Margen real del equipo LOCAL (para hándicap)</div><div class="scroll"><table><thead><tr><th class="l">El local…</th><th>Partidos</th><th>Margen prom.</th><th>Mediana</th></tr></thead><tbody>'+
+  '<tr><td class="l">🟢 Gana por</td><td>'+W.length+" ("+Math.round(W.length/N*100)+'%)</td><td><b>'+f(av(W))+"</b></td><td>"+f(md(W))+"</td></tr>"+
+  '<tr><td class="l">🔴 Pierde por</td><td>'+Lo.length+" ("+Math.round(Lo.length/N*100)+'%)</td><td><b>'+f(av(Lo))+"</b></td><td>"+f(md(Lo))+"</td></tr>"+
+  '<tr><td class="l"><b>Neto (local − visita)</b></td><td>'+N+"</td><td><b>"+sg(av(mh))+"</b></td><td>"+sg(md(mh))+"</td></tr></tbody></table></div>";
+ h+='<div class="sec">Cobertura de hándicap del local</div><div class="scroll"><table><thead><tr><th class="l">Hándicap local</th><th>Local cubre</th><th>Visita cubre</th></tr></thead><tbody>'+
+  [-9.5,-7.5,-5.5,-3.5,-1.5,1.5,3.5,5.5,7.5,9.5].map(L=>{const c=mh.filter(x=>x+L>0).length;return'<tr><td class="l">'+(L>0?"+":"")+L+"</td>"+pc(c,N)+pc(N-c,N)+"</tr>";}).join("")+"</tbody></table></div>";
+ const pk=(e,m)=>m==="o"?e.a0>e.b0:A1(e)>B1(e),rows=[];
+ [["o","Original"],["l","Con lesionados"]].forEach(([m,t])=>[true,false].forEach(home=>{const g=K.filter(e=>{const a=pk(e,m);return(a?e.hA:!e.hA)===home;});if(!g.length){rows.push('<tr><td class="l">'+t+" · "+(home?"🏠 local":"✈️ visita")+"</td><td>0</td><td>–</td><td>–</td><td>–</td></tr>");return;}
+  const pr=av(g.map(e=>m==="o"?Math.abs(e.a0-e.b0):Math.abs(A1(e)-B1(e)))),re=av(g.map(e=>pk(e,m)?e.res.a-e.res.b:e.res.b-e.res.a));
+  rows.push('<tr><td class="l">'+t+" · "+(home?"🏠 local":"✈️ visita")+"</td><td>"+g.length+"</td><td>"+f(pr)+"</td><td><b>"+sg(re)+'</b></td><td class="'+(re-pr>=0?"ok":"no")+'">'+sg(re-pr)+"</td></tr>");}));
+ h+='<div class="sec">Margen proyectado vs real del ganador proyectado</div><div class="scroll"><table><thead><tr><th class="l">Proyecta ganador a…</th><th>Partidos</th><th>Margen proy.</th><th>Margen real</th><th>Sesgo</th></tr></thead><tbody>'+rows.join("")+"</tbody></table></div>"+
+  '<div class="foot" style="text-align:left">Margen real = puntos del equipo proyectado menos los del rival (negativo = perdió). Sesgo = real − proyectado: negativo significa que la app exagera la ventaja que le da a ese tipo de equipo, así que conviene un hándicap más corto; positivo, que se queda corta. Datos solo de los '+N+' partidos que has analizado en Match (no de toda la liga); el margen del hándicap lo calcula el marcador final de ESPN, así que incluye prórroga.</div>';
+ return h;}
+
 function v32Loc(noauto){const A=(LS(L20)||[]).filter(e=>e.res),K=A.filter(e=>e.hA!=null),miss=A.length-K.length,
  pk=(e,m)=>m==="o"?e.a0>e.b0:A1(e)>B1(e),
  grp=(m,home)=>{const g=K.filter(e=>{const a=pk(e,m);return(a?e.hA:!e.hA)===home;});return{n:g.length,ok:g.filter(e=>(e.res.a>e.res.b)===pk(e,m)).length};},
@@ -1521,7 +1540,7 @@ function v32Loc(noauto){const A=(LS(L20)||[]).filter(e=>e.res),K=A.filter(e=>e.h
  h+='<div class="scroll"><table><thead><tr><th class="l">La app proyecta ganador a…</th><th>Original</th><th>Con lesionados</th></tr></thead><tbody>'+row("🏠 Equipo LOCAL",true)+row("✈️ Equipo VISITA",false)+row("<b>Todos</b>",null)+"</tbody></table></div>";
  const q=grp("l",true),w=grp("l",false),f=x=>x.n?x.ok/x.n:null;let tx="";
  if(f(q)!=null&&f(w)!=null){const d=f(q)-f(w);tx=Math.abs(d)<0.05?"Con lesionados acierta parecido en ambos casos.":"Con lesionados acierta más cuando proyecta ganador al <b>"+(d>0?"LOCAL":"VISITA")+"</b> ("+Math.round(Math.max(f(q),f(w))*100)+"% vs "+Math.round(Math.min(f(q),f(w))*100)+"%).";if(Math.min(q.n,w.n)<15)tx+=" Muestra chica en uno de los grupos: no concluyas todavía.";}
- return h+'<div class="foot" style="text-align:left;color:var(--txt)">'+tx+'</div><div class="foot" style="text-align:left">Referencia: el equipo local ganó realmente '+hw+" de "+K.length+" partidos ("+Math.round(hw/K.length*100)+"%). Cada fila agrupa los partidos según si el equipo que la app proyectó ganador jugaba de local o de visita; aciertos = ese equipo ganó.</div>"+
+ return h+'<div class="foot" style="text-align:left;color:var(--txt)">'+tx+'</div>'+mg32(K)+'<div class="foot" style="text-align:left">Referencia: el equipo local ganó realmente '+hw+" de "+K.length+" partidos ("+Math.round(hw/K.length*100)+"%). Cada fila agrupa los partidos según si el equipo que la app proyectó ganador jugaba de local o de visita; aciertos = ese equipo ganó.</div>"+
   '<div class="foot" id="v32locst" style="text-align:left">'+(miss?miss+' partido(s) sin dato de cancha. <button class="chip" onclick="v32Bf(true)">Buscar cancha</button>':"")+"</div></div>";}
 
 window.v20RegHtml=function(){const A=LS(L20)||[],Rs=A.filter(e=>e.res),kv=kV20(),rm=e=>e.res.a-e.res.b;
