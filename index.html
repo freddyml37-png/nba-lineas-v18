@@ -1465,7 +1465,7 @@ function analiza(d,lineas){const{R,V}=d,prev=window.__V18;window.__V18=V;try{
  const hist=k=>V.pl.map(g=>k==="PRA"?val(g,"PTS")+val(g,"REB")+val(g,"AST"):val(g,k)).filter(x=>!isNaN(x));
  Object.keys(lineas).forEach(k=>{const v=hist(k);let mu,sd;
   if(k==="PRA"){mu=c.out.PTS.mu+c.out.REB.mu+c.out.AST.mu;sd=Math.sqrt(Math.max(5,sd0(v))**2+(0.06*mu)**2);}else{mu=c.out[k].mu;sd=c.out[k].sd;}
-  const prob=L=>calP(adjP(mu,sd,L,k==="PRA"?"AST":k),C),hit=L=>v.length?v.filter(x=>x>=L).length/v.length:null;
+  const kk=k==="PRA"?"AST":k,L0=lineas[k],prob=L=>!V29?calP(adjP(mu,sd,L,kk),C):calP(Math.min(.999,Math.max(.001,nbSF(Math.ceil(L),Math.max(.05,L0+C29.lam[kk]*(mu-L0)),(sd*C29.S)**2))),C),hit=L=>v.length?v.filter(x=>x>=L).length/v.length:null;
   o[k]={mu,sd,min,n:v.length,prob,hit};});return o;}finally{window.__V18=prev;}}
 
 const pc=x=>x==null?"–":Math.round(x*100)+"%";
@@ -1479,17 +1479,19 @@ function fila(nom,k,L,x,m,fuente){const p=x.prob(L);let rec=null;
  return{p:Math.max(p,1-p),h:'<div class="card"><b>'+esc(nom)+'</b> · '+LB[k]+' línea '+L+' <small>('+fuente+')</small><div class="pct" style="color:'+colorPct(p*100)+'">'+pc(p)+'</div><div class="foot" style="text-align:left">Proyección '+x.mu.toFixed(1)+' en '+x.min+' min · historial '+pc(x.hit(L))+' ('+x.n+' partidos)'+(x.n<10?" ⚠️ muestra chica":"")+(x.hit(L)!=null&&Math.abs(x.hit(L)-p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+t+'</div></div>'};}
 
 async function agente(){const ids=Object.keys(SEL),fecha=E("kfecha").value;if(!ids.length)return msg("Marca al menos un jugador y una línea.","err");
- const b=E("kgo");b.disabled=true;E("kout").innerHTML="";const out=[],av=[];
+ const b=E("kgo");b.disabled=true;E("kout").innerHTML="";const out=[],av=[],ctx={};
  try{const G=await partidos(fecha),inj=await cargaLesiones().catch(()=>null);
   const falta={};ids.forEach(id=>{const x=SEL[id],g=G[fixAb(x.p.ab)];if(!g)return;Object.keys(x.m).forEach(k=>{if(!(parseFloat(String(x.m[k]).replace(",","."))>0)){const key=[g.t1,g.t2].sort().join("@");const f=falta[key]||(falta[key]=[g,new Set()]);f[1].add(k);}});});
   const data={};for(const key in falta){try{data[key]=await cuotas(falta[key][0],[...falta[key][1]]);}catch(e){av.push("Cuotas: "+e.message);}}
   for(const id of ids){const x=SEL[id],nom=x.p.nombre,g=G[fixAb(x.p.ab)];if(!g){av.push(nom+": su equipo no juega ese día.");continue;}
    msg("Analizando "+esc(nom)+"…");
-   try{const lin={},mk={},src={};for(const k in x.m){const man=parseFloat(String(x.m[k]).replace(",",".")),m=mercado(data[[g.t1,g.t2].sort().join("@")],nom,k);mk[k]=m;const L=man>0?man:m&&m.line;if(L){lin[k]=L;src[k]=man>0?"manual":"mercado";}else av.push(nom+" "+LB[k]+": sin línea, escríbela a mano.");}
-    if(!Object.keys(lin).length)continue;const r=analiza(await datos(x.p,g,fecha),lin);
+   try{const eq=g.t1;if(!ctx[eq]){const baja=t=>{if(!inj)return"reporte no disponible";const l=inj[t]||[];return l.length?l.map(i=>esc(i.name)+" ("+esc(TR_EST[i.st]||i.st)+")").join(", "):"sin lesionados reportados";};ctx[eq]={t:g,baja,h:""};}
+    const lin={},mk={},src={};for(const k in x.m){const man=parseFloat(String(x.m[k]).replace(",",".")),m=mercado(data[[g.t1,g.t2].sort().join("@")],nom,k);mk[k]=m;const L=man>0?man:m&&m.line;if(L){lin[k]=L;src[k]=man>0?"manual":"mercado";}else av.push(nom+" "+LB[k]+": sin línea, escríbela a mano.");}
+    if(!Object.keys(lin).length)continue;const d=await datos(x.p,g,fecha),r=analiza(d,lin),c=ctx[g.t1];
+    if(!c.h)c.h='<div class="card"><b>'+esc(g.t1)+' vs '+esc(g.t2)+'</b><div class="foot" style="text-align:left"><p>Bajas '+esc(g.t1)+': '+c.baja(g.t1)+'</p><p>Bajas '+esc(g.t2)+': '+c.baja(g.t2)+'</p>Según la tabla de tu app: ritmo '+d.R.pT+' y '+d.R.pR+' (rival), DefRtg rival '+d.R.dR+'. Es contexto: no cambia el porcentaje.</div></div>';
     for(const k in lin)out.push(fila(nom,k,lin[k],r[k],mk[k],src[k]));
    }catch(e){av.push(nom+": "+e.message);}}
-  out.sort((a,b)=>b.p-a.p);E("kout").innerHTML=out.map(o=>o.h).join("");
+  out.sort((a,b)=>b.p-a.p);E("kout").innerHTML=Object.values(ctx).map(c=>c.h).join("")+out.map(o=>o.h).join("");
   msg((out.length?out.length+" líneas analizadas, de mayor a menor. Revisa el Injury Report en Partidos antes de apostar.":"Sin resultados.")+(av.length?"<br>"+av.map(esc).join("<br>"):""));
  }catch(e){msg(esc(e.message||String(e)),"err");}finally{b.disabled=false;}}
 E("kgo").onclick=agente;
