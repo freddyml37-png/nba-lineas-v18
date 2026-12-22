@@ -272,12 +272,12 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
 </div>
 
 <div id="viewReg" class="hidden"><div id="regMain"></div><div id="regEq" class="hidden"></div><div id="regCl" class="hidden"></div><div id="regHc" class="hidden"></div><div id="regHs" class="hidden"></div><nav class="tabs" id="regTabs"><button class="rtab on" data-r="r" onclick="v35Sub('r')"><span class="i">📝</span>Registro</button><button class="rtab" data-r="e" onclick="v35Sub('e')"><span class="i">🏀</span>Equipos</button><button class="rtab" data-r="c" onclick="v35Sub('c')"><span class="i">🎟️</span>Clasif. Playoffs</button><button class="rtab" data-r="h" onclick="v35Sub('h')"><span class="i">📐</span>Hándicap</button><button class="rtab" data-r="s" onclick="v35Sub('s')"><span class="i">🗂️</span>Historial</button></nav></div>
-<div id="viewPicks" class="hidden"><div class="card">
+<div id="viewPicks" class="hidden"><details class="card" data-o="jug" open><summary><b>Elegir jugadores</b></summary>
 <div class="row r2"><div><label>Fecha del partido</label><input type="date" id="kfecha"></div><div><label>Equipo</label><select id="kteam"></select></div></div>
-<div id="kjug"></div></div>
+<div id="kjug"></div></details>
 <div id="ksel"></div>
 <button class="go" id="kgo">Agente</button><div id="kst" style="margin-top:12px"></div><div id="kout"></div></div>
-<style>.kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.kr>span{flex:1;min-width:130px}.kr button{background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}.kr button.on{background:var(--acc);color:#1a0d00;border-color:var(--acc);font-weight:800}.kr input{width:84px;padding:6px 8px}</style>
+<style>#viewPicks summary{cursor:pointer;list-style:none}#viewPicks summary::-webkit-details-marker{display:none}#viewPicks summary::before{content:"＋ ";color:var(--acc);font-weight:800}#viewPicks details[open]>summary::before{content:"－ "}#viewPicks details[open]>summary{margin-bottom:8px}#viewPicks details details{background:var(--card2);padding:10px}#viewPicks details details .msg{background:var(--card)}.kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.kr>span{flex:1;min-width:130px}.kr button{background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}.kr button.on{background:var(--acc);color:#1a0d00;border-color:var(--acc);font-weight:800}.kr input{width:84px;padding:6px 8px}</style>
 <div id="viewMatch" class="hidden">
  <div class="card">
   <div class="row r2"><div><label for="mA">Equipo A</label><select id="mA"></select></div><div><label for="mB">Equipo B</label><select id="mB"></select></div></div>
@@ -1454,7 +1454,7 @@ async function init(){if(ROSTER.length)return;E("kjug").textContent="Cargando pl
   E("kteam").innerHTML='<option value="">Elige un equipo</option>'+Object.keys(t).sort((a,b)=>t[a].localeCompare(t[b])).map(a=>'<option value="'+a+'">'+esc(t[a])+'</option>').join("");E("kjug").textContent="";
  }catch(e){E("kjug").textContent="No se pudieron cargar los planteles. Vuelve a abrir la pestaña.";}}
 function jugadores(){const ab=E("kteam").value;E("kjug").innerHTML=ROSTER.filter(p=>p.ab===ab).map(p=>'<div class="kr" data-id="'+p.id+'"><span><input type="checkbox" style="width:auto" '+(SEL[p.id]?"checked":"")+'> '+esc(p.nombre)+'</span>'+ST.map(s=>'<button data-s="'+s+'" class="'+(SEL[p.id]&&s in SEL[p.id].m?"on":"")+'">'+LB[s]+'</button>').join("")+'</div>').join("");}
-function lista(){const ids=Object.keys(SEL);E("ksel").innerHTML=ids.length?'<div class="card"><div class="sec">Seleccionados</div><div class="foot">Si escribes la línea no se gastan créditos. Vacía = se busca en The Odds API.</div>'+ids.map(id=>{const x=SEL[id];return'<div class="kr" data-id="'+id+'"><span><b>'+esc(x.p.nombre)+'</b> <small>'+esc(x.p.ab)+'</small></span><button data-del="1">✕</button><div style="width:100%;display:flex;flex-wrap:wrap;gap:6px">'+Object.keys(x.m).map(s=>'<label>'+LB[s]+' <input inputmode="decimal" data-l="'+s+'" value="'+esc(x.m[s])+'" placeholder="línea"></label>').join("")+'</div></div>';}).join("")+'</div>':"";}
+function lista(){const ids=Object.keys(SEL);E("ksel").innerHTML=ids.length?'<details class="card" data-o="sel" '+(OPEN.has("sel")?"":"open")+'><summary><b>Seleccionados ('+ids.length+')</b></summary><div class="foot">Si escribes la línea no se gastan créditos. Vacía = se busca en The Odds API.</div>'+ids.map(id=>{const x=SEL[id];return'<div class="kr" data-id="'+id+'"><span><b>'+esc(x.p.nombre)+'</b> <small>'+esc(x.p.ab)+'</small></span><button data-del="1">✕</button><div style="width:100%;display:flex;flex-wrap:wrap;gap:6px">'+Object.keys(x.m).map(s=>'<label>'+LB[s]+' <input inputmode="decimal" data-l="'+s+'" value="'+esc(x.m[s])+'" placeholder="línea"></label>').join("")+'</div></div>';}).join("")+'</details>':"";}
 E("kjug").onclick=e=>{const row=e.target.closest(".kr");if(!row)return;const id=row.dataset.id,s=e.target.dataset.s,cb=e.target.type==="checkbox";if(!s&&!cb)return;
  const x=SEL[id]||{p:ROSTER.find(p=>String(p.id)===id),m:{}};
  if(s){if(s in x.m)delete x.m[s];else x.m[s]="";}else if(cb){if(e.target.checked){if(!Object.keys(x.m).length)x.m.PTS="";}else x.m={};}
@@ -1464,7 +1464,7 @@ E("ksel").oninput=e=>{const s=e.target.dataset.l;if(s){SEL[e.target.closest(".kr
 E("kteam").onchange=jugadores;
 
 async function partidos(fecha){const j=await getJSON(BASE+"/scoreboard",{dates:fecha.replace(/-/g,"")}),o={};
- (j.events||[]).forEach(ev=>{const c=ev.competitions[0].competitors;c.forEach(t=>{const r=c.find(x=>x!==t);o[fixAb(t.team.abbreviation)]={rival:fixAb(r.team.abbreviation),cond:t.homeAway==="home"?"LOCAL":"VISITANTE",t1:t.team.displayName,t2:r.team.displayName};});});return o;}
+ (j.events||[]).forEach(ev=>{const c=ev.competitions[0].competitors;c.forEach(t=>{const r=c.find(x=>x!==t);o[fixAb(t.team.abbreviation)]={rival:fixAb(r.team.abbreviation),cond:t.homeAway==="home"?"LOCAL":"VISITANTE",pre:(((ev.competitions[0].status||ev.status||{}).type||{}).state||"pre")==="pre",t1:t.team.displayName,t2:r.team.displayName};});});return o;}
 const nz=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(t=>t&&!["jr","sr","ii","iii","iv"].includes(t)).join(" ");
 async function cuotas(g,mks){const cfg=LS("nba_v22_cfg");if(!cfg||!cfg.url)throw new Error("conecta la nube en Registro o escribe las líneas a mano");
  const key=[g.t1,g.t2].sort().join("@")+"|"+mks.slice().sort(),M=LS("nba_picks_odds")||{};if(M[key]&&Date.now()-M[key].t<18e5)return M[key].d;
@@ -1486,38 +1486,66 @@ function analiza(d,lineas){const{R,V}=d,prev=window.__V18;window.__V18=V;try{
  Object.keys(lineas).forEach(k=>{const v=hist(k);let mu,sd;
   if(k==="PRA"){mu=c.out.PTS.mu+c.out.REB.mu+c.out.AST.mu;sd=Math.sqrt(Math.max(5,sd0(v))**2+(0.06*mu)**2);}else{mu=c.out[k].mu;sd=c.out[k].sd;}
   const kk=k==="PRA"?"AST":k,L0=lineas[k],prob=L=>!V29?calP(adjP(mu,sd,L,kk),C):calP(Math.min(.999,Math.max(.001,nbSF(Math.ceil(L),Math.max(.05,L0+C29.lam[kk]*(mu-L0)),(sd*C29.S)**2))),C),hit=L=>v.length?v.filter(x=>x>=L).length/v.length:null;
-  o[k]={mu,sd,min,n:v.length,prob,hit};});return o;}finally{window.__V18=prev;}}
+  const[piso,p25]=q4(v);o[k]={mu,sd,min,n:v.length,prob,hit,piso,p25};});return o;}finally{window.__V18=prev;}}
 
-const pc=x=>x==null?"–":Math.round(x*100)+"%";
-function fila(nom,k,L,x,m,fuente){const p=x.prob(L);let rec=null;
- for(let l=Math.floor(x.mu+2*x.sd)+0.5;l>0;l--)if(x.prob(l)>=MIN_P){rec=l;break;}
+const pc=x=>x==null?"–":Math.round(x*100)+"%",HK="nba_state_v1_picks",OPEN=new Set();
+const hist=()=>LS(HK)||{},saveH=H=>{try{localStorage.setItem(HK,JSON.stringify(H));}catch(e){alert("No se pudo guardar: memoria llena. Borra fechas antiguas.");}};
+const det=(key,sum,body,def)=>'<details class="card" data-o="'+key+'" '+(OPEN.has(key)!==!!def?"open":"")+'><summary>'+sum+'</summary>'+body+'</details>';
+const q4=a=>{const s=a.slice().sort((x,y)=>x-y);if(!s.length)return[null,null];const n=Math.max(1,Math.round(s.length/4)),piso=s.slice(0,n).reduce((x,y)=>x+y,0)/n,i=(s.length-1)*0.25,l=Math.floor(i);return[piso,s[l]+((s[l+1]??s[l])-s[l])*(i-l)];};
+function registro(k,L,x,m,fuente){const p=x.prob(L);let r=null;
+ for(let l=Math.floor(x.mu+2*x.sd)+0.5;l>0;l--)if(x.prob(l)>=MIN_P){r=l;break;}
  const od=l=>{const q=m&&(m.ladder||[]).find(z=>z.line===l);return q&&q.bo?q.bo[0]:null;},cuota=(l,pr)=>{const o=od(l);return o?" · cuota "+o+(o*pr<1?" (no compensa)":" (con valor)"):" · cuota mínima "+(1/pr).toFixed(2);};
- let t;if(p>=MIN_P)t="✅ Over "+L+" cumple el 70%"+cuota(L,p);
- else if(1-p>=MIN_P)t="🔻 Mejor Under "+L+": "+pc(1-p)+" · cuota mínima "+(1/(1-p)).toFixed(2);
- else if(rec&&rec<L)t="Te recomiendo Over "+rec+" con "+pc(x.prob(rec))+cuota(rec,x.prob(rec))+" · historial "+pc(x.hit(rec));
+ let t,rec=null;if(p>=MIN_P){rec={side:"Over",L,p};t="✅ Over "+L+" cumple el 70%"+cuota(L,p);}
+ else if(1-p>=MIN_P){rec={side:"Under",L,p:1-p};t="🔻 Mejor Under "+L+": "+pc(1-p)+" · cuota mínima "+(1/(1-p)).toFixed(2);}
+ else if(r&&r<L){rec={side:"Over",L:r,p:x.prob(r)};t="Te recomiendo Over "+r+" con "+pc(rec.p)+cuota(r,rec.p)+" · historial "+pc(x.hit(r));}
  else t="⛔ Sin línea recomendable";
- return{p:Math.max(p,1-p),h:'<div class="card"><b>'+esc(nom)+'</b> · '+LB[k]+' línea '+L+' <small>('+fuente+')</small><div class="pct" style="color:'+colorPct(p*100)+'">'+pc(p)+'</div><div class="foot" style="text-align:left">Proyección '+x.mu.toFixed(1)+' en '+x.min+' min · historial '+pc(x.hit(L))+' ('+x.n+' partidos)'+(x.n<10?" ⚠️ muestra chica":"")+(x.hit(L)!=null&&Math.abs(x.hit(L)-p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+t+'</div></div>'};}
+ return{L,p,mu:x.mu,min:x.min,hit:x.hit(L),n:x.n,piso:x.piso,p25:x.p25,src:fuente,rec,t};}
+const marca=(ok,txt)=>(ok?'<span style="color:var(--ok)">✅ ':'<span style="color:var(--bad)">❌ ')+txt+'</span>';
+const cumple=(side,L,v)=>side==="Over"?v>=Math.ceil(L):v<Math.ceil(L);
+function lineaHtml(k,o){const res=o.v!=null;
+ return'<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>'+LB[k]+' línea '+o.L+'</b> <small>('+o.src+')</small> <span class="pct" style="color:'+colorPct(o.p*100)+'">'+pc(o.p)+'</span><div class="foot" style="text-align:left">Proyección '+o.mu.toFixed(1)+' en '+o.min+' min · historial '+pc(o.hit)+' ('+o.n+' partidos) · <b>Piso '+(o.piso==null?"–":o.piso.toFixed(1))+' · P25 '+(o.p25==null?"–":o.p25.toFixed(1))+'</b>'+(o.n<10?" ⚠️ muestra chica":"")+(o.hit!=null&&Math.abs(o.hit-o.p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+o.t+'</div>'+(res?'<div style="margin-top:6px">Hizo <b>'+o.v+'</b> · proyectado '+o.mu.toFixed(1)+'<br>'+marca(cumple("Over",o.L,o.v),"Over "+o.L+" ("+pc(o.p)+")")+(o.rec?'<br>Recomendación: '+marca(cumple(o.rec.side,o.rec.L,o.v),o.rec.side+" "+o.rec.L+" ("+pc(o.rec.p)+")"):"")+'</div>':"")+'</div>';}
+function pinta(){const H=hist(),hoy=Object.keys(H).sort().reverse();
+ E("kout").innerHTML=hoy.map((f,i)=>{const D=H[f],js=Object.entries(D.jug);let w=0,l=0;
+  js.forEach(([,j])=>Object.values(j.lines).forEach(o=>{if(o.v!=null&&o.rec)cumple(o.rec.side,o.rec.L,o.v)?w++:l++;}));
+  const best=j=>Math.max(...Object.values(j.lines).map(o=>o.rec?o.rec.p:0));
+  const body=Object.entries(D.ctx||{}).map(([m,c])=>det(f+m,"🏟️ "+esc(m),c)).join("")+js.sort((a,b)=>best(b[1])-best(a[1])).map(([id,j])=>det(f+"|"+id,'<b>'+esc(j.nom)+'</b> <small>'+esc(j.ab)+' · '+Object.keys(j.lines).map(k=>LB[k]).join(" ")+'</small><button class="chip" data-ref="'+f+'|'+id+'" style="float:right;padding:2px 9px" title="Verificar resultado">⏰</button>',Object.entries(j.lines).map(([k,o])=>lineaHtml(k,o)).join("")+(j.nota?'<div class="foot">'+esc(j.nota)+'</div>':"")+'<button class="chip" data-rm="'+f+'|'+id+'" style="margin-top:8px">Borrar</button>')).join("");
+  return det(f,'<b>📅 '+f.split("-").reverse().join("/")+'</b> · ✅ '+w+' · ❌ '+l+' · '+(w+l?Math.round(w/(w+l)*100)+"% acierto":"sin resultados"),body,i===0);}).join("");}
+E("viewPicks").addEventListener("toggle",e=>{const d=e.target,k=d.dataset&&d.dataset.o;if(!k)return;const def=k===E("kout").querySelector("details")?.dataset.o||k==="sel"||k==="jug";d.open!==def?OPEN.add(k):OPEN.delete(k);},true);
+async function verificar(f,id,b){const H=hist(),j=H[f]&&H[f].jug[id];if(!j)return;b.textContent="…";OPEN.add(f+"|"+id);
+ try{const sc=await getJSON(BASE+"/scoreboard",{dates:f.replace(/-/g,"")}),ev=(sc.events||[]).find(e=>e.competitions[0].competitors.some(c=>fixAb(c.team.abbreviation)===fixAb(j.ab)));
+  if(!ev)throw new Error("No encontré el partido de ese día.");
+  if(!((ev.competitions[0].status||ev.status||{}).type||{}).completed)throw new Error("El partido aún no termina.");
+  const sm=await getJSON(BASE+"/summary",{event:ev.id});let row=null;
+  ((sm.boxscore||{}).players||[]).forEach(t=>{const g=(t.statistics||[])[0];if(!g)return;const nm=g.names||g.labels||[];(g.athletes||[]).forEach(a=>{if(String(a.athlete.id)===id&&a.stats&&a.stats.length){row={};nm.forEach((n,i)=>row[n]=parseFloat(a.stats[i]));}});});
+  if(!row||!(row.MIN>0))j.nota="No jugó: no cuenta como acierto ni fallo.";
+  else{const val_={PTS:row.PTS,REB:row.REB,AST:row.AST,"3PM":row["3PT"],PRA:row.PTS+row.REB+row.AST};Object.keys(j.lines).forEach(k=>{if(!isNaN(val_[k]))j.lines[k].v=val_[k];});j.nota="Jugó "+row.MIN+" min.";}
+ }catch(e){j.nota=e.message||String(e);}
+ saveH(H);pinta();}
+E("kout").onclick=e=>{const b=e.target.closest("button");if(!b)return;e.preventDefault();
+ if(b.dataset.ref){const[f,id]=b.dataset.ref.split("|");verificar(f,id,b);}
+ else if(b.dataset.rm&&confirm("¿Borrar este jugador de esa fecha?")){const[f,id]=b.dataset.rm.split("|"),H=hist();delete H[f].jug[id];if(!Object.keys(H[f].jug).length)delete H[f];saveH(H);pinta();}};
 
 async function agente(){const ids=Object.keys(SEL),fecha=E("kfecha").value;if(!ids.length)return msg("Marca al menos un jugador y una línea.","err");
- const b=E("kgo");b.disabled=true;E("kout").innerHTML="";const out=[],av=[],ctx={};
+ const b=E("kgo");b.disabled=true;const av=[],ctx={};let listos=0;
  try{await window.actualizaRitmo(fecha,msg);const G=await partidos(fecha),inj=await cargaLesiones().catch(()=>null);
-  const falta={};ids.forEach(id=>{const x=SEL[id],g=G[fixAb(x.p.ab)];if(!g)return;Object.keys(x.m).forEach(k=>{if(!(parseFloat(String(x.m[k]).replace(",","."))>0)){const key=[g.t1,g.t2].sort().join("@");const f=falta[key]||(falta[key]=[g,new Set()]);f[1].add(k);}});});
+  const falta={};ids.forEach(id=>{const x=SEL[id],g=G[fixAb(x.p.ab)];if(!g||!g.pre)return;Object.keys(x.m).forEach(k=>{if(!(parseFloat(String(x.m[k]).replace(",","."))>0)){const key=[g.t1,g.t2].sort().join("@");(falta[key]||(falta[key]=[g,new Set()]))[1].add(k);}});});
   const data={};for(const key in falta){try{data[key]=await cuotas(falta[key][0],[...falta[key][1]]);}catch(e){av.push("Cuotas: "+e.message);}}
   for(const id of ids){const x=SEL[id],nom=x.p.nombre,g=G[fixAb(x.p.ab)];if(!g){av.push(nom+": su equipo no juega ese día.");continue;}
+   if(!g.pre){av.push(nom+": el partido ya empezó o terminó; no se guarda un pronóstico hecho tarde.");continue;}
    msg("Analizando "+esc(nom)+"…");
-   try{const eq=g.t1;if(!ctx[eq]){const baja=t=>{if(!inj)return"reporte no disponible";const l=inj[t]||[];return l.length?l.map(i=>esc(i.name)+" ("+esc(TR_EST[i.st]||i.st)+")").join(", "):"sin lesionados reportados";};ctx[eq]={t:g,baja,h:""};}
+   try{const m_=[g.t1,g.t2].sort().join(" vs "),baja=t=>{if(!inj)return"reporte no disponible";const l=inj[t]||[];return l.length?l.map(i=>esc(i.name)+" ("+esc(TR_EST[i.st]||i.st)+")").join(", "):"sin lesionados reportados";};
     const lin={},mk={},src={};for(const k in x.m){const man=parseFloat(String(x.m[k]).replace(",",".")),m=mercado(data[[g.t1,g.t2].sort().join("@")],nom,k);mk[k]=m;const L=man>0?man:m&&m.line;if(L){lin[k]=L;src[k]=man>0?"manual":"mercado";}else av.push(nom+" "+LB[k]+": sin línea, escríbela a mano.");}
-    if(!Object.keys(lin).length)continue;const d=await datos(x.p,g,fecha),r=analiza(d,lin),c=ctx[g.t1];
-    if(!c.h)c.h='<div class="card"><b>'+esc(g.t1)+' vs '+esc(g.t2)+'</b><div class="foot" style="text-align:left"><p>Bajas '+esc(g.t1)+': '+c.baja(g.t1)+'</p><p>Bajas '+esc(g.t2)+': '+c.baja(g.t2)+'</p>Ritmo y DefRtg ('+RIT_NOTA+'): ritmo '+d.R.pT+' y '+d.R.pR+' (rival), DefRtg rival '+d.R.dR+'. Es contexto: no cambia el porcentaje.</div></div>';
-    for(const k in lin)out.push(fila(nom,k,lin[k],r[k],mk[k],src[k]));
+    if(!Object.keys(lin).length)continue;const d=await datos(x.p,g,fecha),r=analiza(d,lin);
+    ctx[m_]='<div class="foot" style="text-align:left"><p>Bajas '+esc(g.t1)+': '+baja(g.t1)+'</p><p>Bajas '+esc(g.t2)+': '+baja(g.t2)+'</p>Ritmo y DefRtg ('+RIT_NOTA+'): ritmo de '+esc(g.t1)+' '+d.R.pT+', de '+esc(g.t2)+' '+d.R.pR+' · DefRtg de '+esc(g.t2)+' '+d.R.dR+'. Es contexto: no cambia el porcentaje.</div>';
+    const H=hist(),D=H[fecha]||(H[fecha]={jug:{},ctx:{}}),J=D.jug[id]||(D.jug[id]={nom,ab:x.p.ab,lines:{}});D.ctx[m_]=ctx[m_];delete J.nota;
+    for(const k in lin)J.lines[k]=registro(k,lin[k],r[k],mk[k],src[k]);saveH(H);listos++;
    }catch(e){av.push(nom+": "+e.message);}}
-  out.sort((a,b)=>b.p-a.p);E("kout").innerHTML=Object.values(ctx).map(c=>c.h).join("")+out.map(o=>o.h).join("");
-  msg((out.length?out.length+" líneas analizadas, de mayor a menor. Revisa el Injury Report en Partidos antes de apostar.":"Sin resultados.")+(av.length?"<br>"+av.map(esc).join("<br>"):""));
+  OPEN.delete(fecha);pinta();msg((listos?listos+" jugador(es) guardados. Toca ⏰ cuando termine el partido.":"No se guardó ningún jugador.")+(av.length?"<br>"+av.map(esc).join("<br>"):""));
  }catch(e){msg(esc(e.message||String(e)),"err");}finally{b.disabled=false;}}
 E("kgo").onclick=agente;
 E("kfecha").value=new Date().toLocaleDateString("en-CA",{timeZone:CHILE});
-document.querySelector('.toptab[data-v="k"]').addEventListener("click",init);
-lista();setTimeout(()=>{if(!E("viewPicks").classList.contains("hidden"))init();},1500);
+document.querySelector('.toptab[data-v="k"]').addEventListener("click",()=>{init();pinta();});
+lista();pinta();setTimeout(()=>{if(!E("viewPicks").classList.contains("hidden"))init();},1500);
 })();
 
 })();
