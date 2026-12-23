@@ -1515,14 +1515,19 @@ function registro(k,L,x,m,fuente){const p=x.prob(L);let r=null;
  return{L,p,mu:x.mu,min:x.min,hit:x.hit(L),n:x.n,piso:x.piso,p25:x.p25,src:fuente,rec,t};}
 const marca=(ok,txt)=>(ok?'<span style="color:var(--ok)">✅ ':'<span style="color:var(--bad)">❌ ')+txt+'</span>';
 const cumple=(side,L,v)=>side==="Over"?v>=Math.ceil(L):v<Math.ceil(L);
+const comps=o=>{const pr=+o.mu.toFixed(1);return[
+ ["Línea",o.v>=Math.ceil(o.L),o.v+" vs "+o.L],
+ ["Proyección",o.v>=pr,o.v+" vs "+pr.toFixed(1)],
+ ["Recomendación",o.rec?cumple(o.rec.side,o.rec.L,o.v):null,o.rec?o.v+" vs "+o.rec.side+" "+o.rec.L+" ("+pc(o.rec.p)+")":"sin recomendación"]];};
 function lineaHtml(k,o){const res=o.v!=null;
- return'<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>'+LB[k]+' línea '+o.L+'</b> <small>('+o.src+')</small> <span class="pct" style="color:'+colorPct(o.p*100)+'">'+pc(o.p)+'</span><div class="foot" style="text-align:left">Proyección '+o.mu.toFixed(1)+' en '+o.min+' min · historial '+pc(o.hit)+' ('+o.n+' partidos) · <b>Piso '+(o.piso==null?"–":o.piso.toFixed(1))+' · P25 '+(o.p25==null?"–":o.p25.toFixed(1))+'</b>'+(o.n<10?" ⚠️ muestra chica":"")+(o.hit!=null&&Math.abs(o.hit-o.p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+o.t+'</div>'+(res?'<div style="margin-top:6px">Hizo <b>'+o.v+'</b> · proyectado '+o.mu.toFixed(1)+'<br>'+marca(cumple("Over",o.L,o.v),"Over "+o.L+" ("+pc(o.p)+")")+(o.rec?'<br>Recomendación: '+marca(cumple(o.rec.side,o.rec.L,o.v),o.rec.side+" "+o.rec.L+" ("+pc(o.rec.p)+")"):"")+'</div>':"")+'</div>';}
+ return'<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>'+LB[k]+' línea '+o.L+'</b> <small>('+o.src+')</small> <span class="pct" style="color:'+colorPct(o.p*100)+'">'+pc(o.p)+'</span><div class="foot" style="text-align:left">Proyección '+o.mu.toFixed(1)+' en '+o.min+' min · historial '+pc(o.hit)+' ('+o.n+' partidos) · <b>Piso '+(o.piso==null?"–":o.piso.toFixed(1))+' · P25 '+(o.p25==null?"–":o.p25.toFixed(1))+'</b>'+(o.n<10?" ⚠️ muestra chica":"")+(o.hit!=null&&Math.abs(o.hit-o.p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+o.t+'</div>'+(res?'<div style="margin-top:6px">Hizo <b>'+o.v+'</b>'+comps(o).map(([n,ok,t])=>'<br>'+n+': '+(ok==null?'<span style="color:var(--mut)">– '+t+'</span>':marca(ok,t))).join("")+'</div>':"")+'</div>';}
 function pinta(){const H=hist(),hoy=Object.keys(H).sort().reverse();
- E("kout").innerHTML=hoy.map((f,i)=>{const D=H[f],js=Object.entries(D.jug);let w=0,l=0;
-  js.forEach(([,j])=>Object.values(j.lines).forEach(o=>{if(o.v!=null&&o.rec)cumple(o.rec.side,o.rec.L,o.v)?w++:l++;}));
+ E("kout").innerHTML=hoy.map((f,i)=>{const D=H[f],js=Object.entries(D.jug);const T={"Línea":[0,0],"Proyección":[0,0],"Recomendación":[0,0]};
+  js.forEach(([,j])=>Object.values(j.lines).forEach(o=>{if(o.v!=null)comps(o).forEach(([n,ok])=>{if(ok!=null)T[n][ok?0:1]++;});}));
+  const res=Object.entries(T).map(([n,[w,l]])=>'<div style="margin:4px 0 0 18px;font-size:13px">'+n+': ✅ '+w+' · ❌ '+l+' · <b>'+(w+l?Math.round(w/(w+l)*100)+"%":"–")+'</b></div>').join("");
   const best=j=>Math.max(...Object.values(j.lines).map(o=>o.rec?o.rec.p:0));
   const body=Object.entries(D.ctx||{}).map(([m,c])=>det(f+m,"🏟️ "+esc(m),c)).join("")+js.sort((a,b)=>best(b[1])-best(a[1])).map(([id,j])=>det(f+"|"+id,'<b>'+esc(j.nom)+'</b> <small>'+esc(j.ab)+' · '+Object.keys(j.lines).map(k=>LB[k]).join(" ")+'</small><button class="chip" data-ref="'+f+'|'+id+'" style="float:right;padding:2px 9px" title="Verificar resultado">⏰</button>',Object.entries(j.lines).map(([k,o])=>lineaHtml(k,o)).join("")+(j.nota?'<div class="foot">'+esc(j.nota)+'</div>':"")+'<button class="chip" data-rm="'+f+'|'+id+'" style="margin-top:8px">Borrar</button>')).join("");
-  return det(f,'<b>📅 '+f.split("-").reverse().join("/")+'</b> · ✅ '+w+' · ❌ '+l+' · '+(w+l?Math.round(w/(w+l)*100)+"% acierto":"sin resultados"),body,i===0);}).join("");}
+  return det(f,'<b>📅 '+f.split("-").reverse().join("/")+'</b>'+res,body,i===0);}).join("");}
 E("viewPicks").addEventListener("toggle",e=>{const d=e.target,k=d.dataset&&d.dataset.o;if(!k)return;const def=k===E("kout").querySelector("details")?.dataset.o||k==="sel"||k==="jug";d.open!==def?OPEN.add(k):OPEN.delete(k);},true);
 async function verificar(f,id,b){const H=hist(),j=H[f]&&H[f].jug[id];if(!j)return;b.textContent="…";OPEN.add(f+"|"+id);
  try{const sc=await getJSON(BASE+"/scoreboard",{dates:f.replace(/-/g,"")}),ev=(sc.events||[]).find(e=>e.competitions[0].competitors.some(c=>fixAb(c.team.abbreviation)===fixAb(j.ab)));
