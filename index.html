@@ -2056,7 +2056,7 @@ function render(R){if(!R||!R.m5)return;const{nA,nB,p}=R,f=x=>x.toFixed(1),sg=x=>
  '<div class="card"><div class="sec" style="margin-top:0">Historial directo</div>'+(R.h2.length?R.h2.map(x=>lv(x.d+" · en "+esc(nom(x.h)),x.hp+"-"+x.ap+" · total "+(x.hp+x.ap)+" · margen "+Math.abs(x.hp-x.ap))).join(""):'<div class="sub">Sin enfrentamientos esta temporada.</div>')+"</div>"+
  '<div class="card mx"><button class="chip" id="mDet">Cargar detalle técnico (tiros, rebotes, pace)</button><div id="mDetOut"></div></div><div class="card mx" id="v20card" style="border-left:4px solid #a855f7"></div>';
  $("mDet").onclick=async()=>{const o=$("mDetOut");o.textContent="Descargando boxscores…";try{const X=await calcMatch({A:R.A,B:R.B,loc:"none",end:R.end,usarPrior:false,usarForma:false,completa:false});if(X.error)throw new Error(X.error);
-  o.innerHTML=cruceHtml(X.nA,X.nB,X.pa,X.pb,X.prA,"#38bdf8")+cruceHtml(X.nB,X.nA,X.pb,X.pa,X.prB,"#f97316")+perfilHtml(X.anA)+perfilHtml(X.anB);}catch(e){o.textContent=e.message||e;}};
+  const eq=(n,c)=>'<details class="iy mx"><summary><span>'+esc(n)+'</span></summary><div class="iyl">'+c+'</div></details>';o.innerHTML=eq(X.nA,cruceHtml(X.nA,X.nB,X.pa,X.pb,X.prA,"#38bdf8")+perfilHtml(X.anA))+eq(X.nB,cruceHtml(X.nB,X.nA,X.pb,X.pa,X.prB,"#f97316")+perfilHtml(X.anB));}catch(e){o.textContent=e.message||e;}};
  window.__v20no=!!RESTAURANDO;window.__V20R=R;if(window.v20Go)window.v20Go(false);}
 renderMatch=render;
 ["mPrior","mForma"].forEach(i=>{$(i).checked=false;$(i).parentElement.style.display="none";});$("mLiga").closest(".row").style.display="none";
