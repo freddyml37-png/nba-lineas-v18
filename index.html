@@ -188,7 +188,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
       <div class="foot" style="text-align:left">Se guarda solo en este dispositivo.</div>
     </div>
   </details>
-  <div class="foot">v37 · líneas de la escalera seleccionables · Registro: Equipos, Playoffs, Hándicap, Historial · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
+  <div class="foot">v38 · Usage con minutos · líneas de la escalera seleccionables · Registro: Equipos, Playoffs, Hándicap, Historial · minutos L20−1.5 · estables · p mín + EV · PRA · backtest 2026-27</div>
 </div>
 
 <div id="status"></div>
@@ -859,7 +859,7 @@ async function toggleQ(x){const tr=x.closest("tr"),nx=tr.nextElementSibling;
 $("tabla").addEventListener("click",e=>{const x=e.target.closest(".xp");if(x)toggleQ(x);});
 
 /* ===== USAGE EQUIPO (port del Colab: dependencia / usage por jugador) ===== */
-const SUMC={};let USDATA=null,USVIEW="t";
+const SUMC={},USOPEN=new Set();let USDATA=null,USVIEW="t";
 const pctl=(a,p)=>{if(!a.length)return 0;const x=a.slice().sort((m,n)=>m-n),k=(x.length-1)*p/100,f=Math.floor(k),c=Math.ceil(k);return x[f]+(x[c]-x[f])*(k-f);};
 function extraeBox(sm,tid){const out=[];for(const tb of(sm.boxscore&&sm.boxscore.players)||[]){if(String(tb.team.id)!==String(tid))continue;
  const g=(tb.statistics||[])[0];if(!g)continue;const nm=g.names||[],iM=nm.indexOf("MIN"),iF=nm.indexOf("FG"),iP=nm.indexOf("PTS"),iA=nm.indexOf("AST");if(iM<0||iF<0||iP<0||iA<0)continue;
@@ -869,12 +869,14 @@ function extraeBox(sm,tid){const out=[];for(const tb of(sm.boxscore&&sm.boxscore
 function rolUsage(x){return x.PPG>=18&&x["Índice Prod."]>=3?["🔥","Referente Ofensivo Principal","#ef4444"]:x.PPG<15&&x["Índice Prod."]>=2.3?["⚡","Micro-Ondero / Anotador Eficiente","#eab308"]:x.APG>=4.5?["🎯","Motor de Juego / Facilitador","#38bdf8"]:(x.PPG>=12||x["Índice Prod."]>=2)?["🏀","Segunda Opción de Anotación","#a78bfa"]:["🛡️","Rol Secundario / Complementario","#8d98b3"];}
 const rp=(x,d)=>{const f=10**d,y=x*f,fl=Math.floor(y),df=y-fl,n=df<0.5?fl:df>0.5?fl+1:(fl%2===0?fl:fl+1);return n/f;}; /* redondeo igual al round() de Python (empates al par) */
 function calcUsage(perGame,nEv){const T={};
- perGame.forEach(arr=>(arr||[]).forEach(p=>{const t=T[p.name]||(T[p.name]={MIN:0,PTS:0,AST:0,FGM:0,FGA:0,GP:0,L:[]});t.MIN+=p.MIN;t.PTS+=p.PTS;t.AST+=p.AST;t.FGM+=p.FGM;t.FGA+=p.FGA;t.GP++;t.L.push(p.PTS);}));
- const tot=Object.values(T).reduce((s,p)=>s+p.PTS,0),minPJ=Math.max(1,Math.floor(nEv/2)),D=[];
+ perGame.forEach(arr=>(arr||[]).forEach(p=>{const t=T[p.name]||(T[p.name]={MIN:0,PTS:0,AST:0,FGM:0,FGA:0,GP:0,L:[],ML:[]});t.MIN+=p.MIN;t.PTS+=p.PTS;t.AST+=p.AST;t.FGM+=p.FGM;t.FGA+=p.FGA;t.GP++;t.L.push(p.PTS);t.ML.push(p.MIN);}));
+ const tot=Object.values(T).reduce((s,p)=>s+p.PTS,0),totM=Object.values(T).reduce((s,p)=>s+p.MIN,0),minPJ=Math.max(1,Math.floor(nEv/2)),D=[];
  for(const[name,p]of Object.entries(T)){const mpg=p.MIN/p.GP;if(mpg<10||p.GP<minPJ)continue;
   const mn=Math.min(...p.L),p25=pctl(p.L,25),fg=p.FGA>0?p.FGM/p.FGA*100:0;
+  const mnM=Math.min(...p.ML),p25M=pctl(p.ML,25);
   D.push({Jugador:name,PJ:p.GP,MPG:rp(mpg,1),PPG:rp(p.PTS/p.GP,1),"Mín PTS":mn,"Piso P25":rp(p25,1),"Piso Promedio":rp((mn+p25)/2,1),APG:rp(p.AST/p.GP,1),"FG%":rp(fg,1),
-   "% Puntos Propios":rp(tot>0?p.PTS/tot*100:0,1),"Scoring Load (p/36m)":rp(p.MIN>0?(p.PTS+1.4*p.AST)/p.MIN*36:0,1),"Índice Prod.":rp(p.MIN>0?p.PTS*(fg/100)/p.MIN*10:0,2),"Pts Generados/P":rp((p.PTS+p.AST*2.2)/p.GP,1)});}
+   "% Puntos Propios":rp(tot>0?p.PTS/tot*100:0,1),"Scoring Load (p/36m)":rp(p.MIN>0?(p.PTS+1.4*p.AST)/p.MIN*36:0,1),"Índice Prod.":rp(p.MIN>0?p.PTS*(fg/100)/p.MIN*10:0,2),"Pts Generados/P":rp((p.PTS+p.AST*2.2)/p.GP,1),
+   "Mín MIN":mnM,"P25 MIN":rp(p25M,1),"Piso MIN":rp((mnM+p25M)/2,1),"% Minutos":rp(totM>0?p.MIN/totM*100:0,1),"% Partido":rp(mpg/48*100,1)});}
  D.sort((a,b)=>b["Índice Prod."]-a["Índice Prod."]);D.forEach(d=>{d.rol=rolUsage(d);});return D;}
 const TIPOS={todos:[1,2,3],regular:[2],playoffs:[3],pre:[1]},TIPO_TXT={todos:"preseason + regular + playoffs",regular:"temporada regular",playoffs:"playoffs",pre:"preseason"};
 async function analizarUsage(){const q=$("uteam").value.trim(),n=Math.max(10,Math.min(120,parseInt($("ugames").value,10)||10)),temp=parseInt($("useason").value,10),tipo=$("utipo").value,S=$("usStatus"),b=$("ubtn");
@@ -901,21 +903,30 @@ async function analizarUsage(){const q=$("uteam").value.trim(),n=Math.max(10,Mat
   S.innerHTML=av.length?'<div class="msg info">'+av.join(" ")+"</div>":"";
   USDATA={team:te.displayName,n:rec.length,pedidos:n,temp,tipo,D,desde:(rec[0].date||"").slice(0,10),hasta:(rec[rec.length-1].date||"").slice(0,10)};renderUsage();
  }catch(e){S.innerHTML='<div class="msg err">'+esc(String(e.message||e))+"</div>";}finally{b.disabled=false;b.textContent="Analizar usage";}}
-function renderUsage(){const{team,n,D,desde,hasta,temp,tipo,pedidos}=USDATA,yo=d=>typeof ESTADO!=="undefined"&&ESTADO&&ESTADO.jug&&normalize(d.Jugador)===normalize(ESTADO.jug.nombre);let h='<div class="card hero"><div class="hn" style="font-size:20px;font-weight:800">'+esc(team.toUpperCase())+'</div><div class="leg" style="margin-top:6px"><span>Temporada '+(temp-1)+"-"+temp+" · "+TIPO_TXT[tipo]+'</span><span>'+D.length+' jugadores</span></div><div class="leg" style="margin-top:4px"><span>Últimos '+n+(n<pedidos?" (de "+pedidos+" pedidos)":"")+" partidos jugados"+(desde?" · "+desde+" → "+hasta:"")+"</span></div></div>";
+function renderUsage(){const{team,n,D,desde,hasta,temp,tipo,pedidos}=USDATA;if(D.length&&D[0]["Piso MIN"]===undefined){$("usOut").innerHTML="";return;}const yo=d=>typeof ESTADO!=="undefined"&&ESTADO&&ESTADO.jug&&normalize(d.Jugador)===normalize(ESTADO.jug.nombre);let h='<div class="card hero"><div class="hn" style="font-size:20px;font-weight:800">'+esc(team.toUpperCase())+'</div><div class="leg" style="margin-top:6px"><span>Temporada '+(temp-1)+"-"+temp+" · "+TIPO_TXT[tipo]+'</span><span>'+D.length+' jugadores</span></div><div class="leg" style="margin-top:4px"><span>Últimos '+n+(n<pedidos?" (de "+pedidos+" pedidos)":"")+" partidos jugados"+(desde?" · "+desde+" → "+hasta:"")+"</span></div></div>";
  if(!D.length)return $("usOut").innerHTML=h+'<div class="msg info">Ningún jugador cumple el filtro (≥10 min por partido y haber jugado al menos la mitad de los partidos).</div>';
  const top=k=>D.reduce((a,d)=>d[k]>a[k]?d:a,D[0]),mx=k=>Math.max(...D.map(d=>d[k]))||1;
- h+='<div class="hl">'+[["🔥 Mayor productividad",D[0],"Índice Prod."],["🏀 Máximo anotador",top("PPG"),"PPG"],["🎯 Máximo facilitador",top("APG"),"APG"],["🧱 Piso más alto",top("Piso Promedio"),"Piso Promedio"]].map(([l,d,k])=>`<div><small>${l}</small><b>${esc(d.Jugador)}</b><span>${d[k]}</span> <small>${k}</small></div>`).join("")+"</div>";
+ h+='<div class="hl">'+[["🔥 Mayor productividad",D[0],"Índice Prod."],["🏀 Máximo anotador",top("PPG"),"PPG"],["🎯 Máximo facilitador",top("APG"),"APG"],["🧱 Piso de puntos más alto",top("Piso Promedio"),"Piso Promedio"],["⏱️ Más minutos",top("MPG"),"MPG"],["🧱 Piso de minutos más alto",top("Piso MIN"),"Piso MIN"]].map(([l,d,k])=>`<div><small>${l}</small><b>${esc(d.Jugador)}</b><span>${d[k]}</span> <small>${k}</small></div>`).join("")+"</div>";
  h+='<div class="seg"><button data-u="t" class="'+(USVIEW==="t"?"on":"")+'">Tarjetas</button><button data-u="b" class="'+(USVIEW==="b"?"on":"")+'">Tabla completa</button></div>';
- if(USVIEW==="t")D.forEach((d,i)=>{const[em,rn,col]=d.rol,pm=Math.max(d.PPG,d["Piso Promedio"])*1.15||1;
+ if(USVIEW==="t")D.forEach((d,i)=>{const[em,rn,col]=d.rol,pm=Math.max(d.PPG,d["Piso Promedio"])*1.15||1,mm=Math.max(d.MPG,d["Piso MIN"])*1.15||1,
+   sec=(k,t,res,body)=>`<details class="iy" data-us="${esc(d.Jugador)}|${k}"${USOPEN.has(d.Jugador+"|"+k)?" open":""}><summary><span>${t}<small>${res}</small></span></summary><div class="iyl">${body}</div></details>`;
   h+=`<div class="card pl"${yo(d)?' style="border-color:var(--acc)"':""}><div class="ph"><div><b>${i+1}. ${esc(d.Jugador)}</b>${yo(d)?' <span class="tag a">consultado</span>':""}<div class="pr" style="color:${col}">${em} ${rn}</div></div><div class="pip">Índice Prod.<b>${d["Índice Prod."]}</b></div></div>
   <div class="g5"><div><small>PJ</small><b>${d.PJ}</b></div><div><small>MPG</small><b>${d.MPG}</b></div><div><small>PPG</small><b>${d.PPG}</b></div><div><small>APG</small><b>${d.APG}</b></div><div><small>FG%</small><b>${d["FG%"]}</b></div></div>
+  ${sec("p","🏀 Puntos",`${d.PPG} PPG · piso ${d["Piso Promedio"]}`,`
   ${lv("Índice de productividad (vs líder del equipo)",d["Índice Prod."])}${bar(d["Índice Prod."],0,mx("Índice Prod."),null,"var(--acc)")}
   ${lv("% de puntos del equipo que anota",d["% Puntos Propios"]+"%")}${bar(d["% Puntos Propios"],0,mx("% Puntos Propios"),null,"#38bdf8")}
   ${lv("Scoring Load (aporte por 36 min)",d["Scoring Load (p/36m)"])}${bar(d["Scoring Load (p/36m)"],0,mx("Scoring Load (p/36m)"),null,"#a78bfa")}
   <div style="margin-top:6px;font-weight:700;font-size:13px">Piso de puntos (conservador)</div>
   ${lv("Promedio por partido (PPG)",d.PPG)}${bar(d.PPG,0,pm,null,"#52607f")}${lv("Piso promedio",d["Piso Promedio"])}${bar(d["Piso Promedio"],0,pm,null,"var(--ok)")}
-  <div class="leg"><span>Mín. ${d["Mín PTS"]} · P25 ${d["Piso P25"]}</span><span>Pts generados/partido: ${d["Pts Generados/P"]}</span></div></div>`;});
- else{const C=["PJ","MPG","PPG","Mín PTS","Piso P25","Piso Promedio","APG","FG%","% Puntos Propios","Scoring Load (p/36m)","Índice Prod.","Pts Generados/P"];
+  <div class="leg"><span>Mín. ${d["Mín PTS"]} · P25 ${d["Piso P25"]}</span><span>Pts generados/partido: ${d["Pts Generados/P"]}</span></div>`)}
+  ${sec("m","⏱️ Minutos",`${d.MPG} MPG · piso ${d["Piso MIN"]}`,`
+  ${lv("Carga de minutos (vs líder del equipo)",d.MPG)}${bar(d.MPG,0,mx("MPG"),null,"var(--acc)")}
+  ${lv("% de minutos del equipo que juega",d["% Minutos"]+"%")}${bar(d["% Minutos"],0,mx("% Minutos"),null,"#38bdf8")}
+  ${lv("% del partido en cancha (sobre 48 min)",d["% Partido"]+"%")}${bar(d["% Partido"],0,100,null,"#a78bfa")}
+  <div style="margin-top:6px;font-weight:700;font-size:13px">Piso de minutos (conservador)</div>
+  ${lv("Promedio por partido (MPG)",d.MPG)}${bar(d.MPG,0,mm,null,"#52607f")}${lv("Piso promedio",d["Piso MIN"])}${bar(d["Piso MIN"],0,mm,null,"var(--ok)")}
+  <div class="leg"><span>Mín. ${d["Mín MIN"]} · P25 ${d["P25 MIN"]}</span></div>`)}</div>`;});
+ else{const C=["PJ","MPG","PPG","Mín PTS","Piso P25","Piso Promedio","APG","FG%","% Puntos Propios","Scoring Load (p/36m)","Índice Prod.","Pts Generados/P","Mín MIN","P25 MIN","Piso MIN","% Minutos","% Partido"];
   h+='<div class="scroll"><table><thead><tr><th class="l sticky">Jugador</th>'+C.map(c=>"<th>"+c+"</th>").join("")+'<th class="l">Impacto / Rol</th></tr></thead><tbody>'+D.map(d=>'<tr><td class="l sticky"><b>'+esc(d.Jugador)+"</b></td>"+C.map(c=>"<td>"+d[c]+"</td>").join("")+'<td class="l">'+d.rol[0]+" "+d.rol[1]+"</td></tr>").join("")+"</tbody></table></div>";}
  h+=`<details class="card gl"><summary style="cursor:pointer;font-weight:700">¿Cómo leer estos datos?</summary><dl>
  <dt>Quiénes aparecen</dt><dd>Solo jugadores con 10 o más minutos por partido que jugaron al menos la mitad de los partidos analizados. Se ordenan por Índice Prod.</dd>
@@ -928,8 +939,10 @@ function renderUsage(){const{team,n,D,desde,hasta,temp,tipo,pedidos}=USDATA,yo=d
  <dt>Scoring Load (p/36m)</dt><dd>(Puntos + 1.4 × asistencias) por cada 36 minutos: cuánto aporta a la ofensiva a igual tiempo de juego.</dd>
  <dt>Índice Prod.</dt><dd>Puntos × FG% ÷ minutos × 10: anotación eficiente por minuto en cancha.</dd>
  <dt>Pts Generados/P</dt><dd>Puntos propios + 2.2 por cada asistencia, por partido.</dd>
+ <dt>Mín MIN · P25 MIN · Piso MIN</dt><dd>Lo mismo que en puntos, aplicado a minutos. Solo cuentan partidos en que jugó; una salida por lesión, faltas o paliza baja el mínimo.</dd>
+ <dt>% Minutos · % Partido</dt><dd>Parte de todos los minutos del equipo que jugó él (en los partidos analizados) y su MPG sobre 48.</dd>
  <dt>Roles</dt><dd>🔥 Referente: PPG ≥ 18 e Índice ≥ 3 · ⚡ Micro-Ondero: PPG &lt; 15 e Índice ≥ 2.3 · 🎯 Motor de juego: APG ≥ 4.5 · 🏀 Segunda opción: PPG ≥ 12 o Índice ≥ 2 · 🛡️ Rol secundario: el resto (se evalúan en ese orden).</dd></dl></details>`;
- $("usOut").innerHTML=h;$("usOut").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{USVIEW=b.dataset.u;renderUsage();});}
+ $("usOut").innerHTML=h;$("usOut").querySelectorAll("details[data-us]").forEach(x=>x.ontoggle=()=>{x.open?USOPEN.add(x.dataset.us):USOPEN.delete(x.dataset.us);});$("usOut").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{USVIEW=b.dataset.u;renderUsage();});}
 (function(){$("uteam").innerHTML=EQ.map(x=>`<option value="${x[1]}">${x[1]}</option>`).join("");$("uteam").value="Houston Rockets";const h=new Date();$("useason").value=h.getMonth()>=9?h.getFullYear()+1:h.getFullYear();
  try{const d=JSON.parse(localStorage.getItem("nba_us_v2")||"null");if(d){$("uteam").value=d.t;$("ugames").value=d.n;if(d.y)$("useason").value=d.y;if(d.k)$("utipo").value=d.k;}}catch(e){}$("ubtn").onclick=analizarUsage;})();
 /* ===== Jugador de la pestaña Líneas → Eficiencia jugador y equipo de Usage ===== */
