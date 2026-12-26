@@ -272,12 +272,12 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
 </div>
 
 <div id="viewReg" class="hidden"><div id="regMain"></div><div id="regEq" class="hidden"></div><div id="regCl" class="hidden"></div><div id="regHc" class="hidden"></div><div id="regHs" class="hidden"></div><nav class="tabs" id="regTabs"><button class="rtab on" data-r="r" onclick="v35Sub('r')"><span class="i">📝</span>Registro</button><button class="rtab" data-r="e" onclick="v35Sub('e')"><span class="i">🏀</span>Equipos</button><button class="rtab" data-r="c" onclick="v35Sub('c')"><span class="i">🎟️</span>Clasif. Playoffs</button><button class="rtab" data-r="h" onclick="v35Sub('h')"><span class="i">📐</span>Hándicap</button><button class="rtab" data-r="s" onclick="v35Sub('s')"><span class="i">🗂️</span>Historial</button></nav></div>
-<div id="viewPicks" class="hidden"><details class="card" data-o="jug" open><summary><b>Elegir jugadores</b></summary>
+<div id="viewPicks" class="hidden" style="padding-bottom:80px"><div id="kag"><details class="card" data-o="jug" open><summary><b>Elegir jugadores</b></summary>
 <div class="row r2"><div><label>Fecha del partido</label><input type="date" id="kfecha"></div><div><label>Equipo</label><select id="kteam"></select></div></div>
 <div id="kjug"></div></details>
 <div id="ksel"></div>
-<button class="go" id="kgo">Agente</button><div id="kst" style="margin-top:12px"></div><div id="kout"></div></div>
-<style>#viewPicks summary{cursor:pointer;list-style:none}#viewPicks summary::-webkit-details-marker{display:none}#viewPicks summary::before{content:"＋ ";color:var(--acc);font-weight:800}#viewPicks details[open]>summary::before{content:"－ "}#viewPicks details[open]>summary{margin-bottom:8px}#viewPicks details details{background:var(--card2);padding:10px}#viewPicks details details .msg{background:var(--card)}.kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.kr>span{flex:1;min-width:130px}.kr button{background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}.kr button.on{background:var(--acc);color:#1a0d00;border-color:var(--acc);font-weight:800}.kr input{width:84px;padding:6px 8px}</style>
+<button class="go" id="kgo">Agente</button><div id="kst" style="margin-top:12px"></div><div id="kout"></div></div><div id="kjg" class="hidden"></div><div id="ksh" class="hidden"></div><nav class="tabs" id="ktabs"><button class="ktab on" data-k="kag"><span class="i">🤖</span>Agente</button><button class="ktab" data-k="kjg"><span class="i">👤</span>Jugadores</button><button class="ktab" data-k="ksh"><span class="i">📗</span>Google Sheets</button></nav></div>
+<style>.ktab{flex:1;background:none;border:0;color:var(--mut);font-size:11px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px}.ktab span.i{font-size:18px}.ktab.on{color:var(--acc);background:rgba(255,122,26,.1)}#viewPicks summary{cursor:pointer;list-style:none}#viewPicks summary::-webkit-details-marker{display:none}#viewPicks summary::before{content:"＋ ";color:var(--acc);font-weight:800}#viewPicks details[open]>summary::before{content:"－ "}#viewPicks details[open]>summary{margin-bottom:8px}#viewPicks details details{background:var(--card2);padding:10px}#viewPicks details details .msg{background:var(--card)}.kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.kr>span{flex:1;min-width:130px}.kr button{background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}.kr button.on{background:var(--acc);color:#1a0d00;border-color:var(--acc);font-weight:800}.kr input{width:84px;padding:6px 8px}</style>
 <div id="viewMatch" class="hidden">
  <div class="card">
   <div class="row r2"><div><label for="mA">Equipo A</label><select id="mA"></select></div><div><label for="mB">Equipo B</label><select id="mB"></select></div></div>
@@ -1570,6 +1570,36 @@ async function agente(){const ids=Object.keys(SEL),fecha=E("kfecha").value;if(!i
 E("kgo").onclick=agente;
 E("kfecha").value=new Date().toLocaleDateString("en-CA",{timeZone:CHILE});
 document.querySelector('.toptab[data-v="k"]').addEventListener("click",()=>{init();pinta();});
+
+/* Submenú: Jugadores y Google Sheets */
+const CR=["Línea","Proyección","Recomendación"],NM={PTS:"Puntos",REB:"Rebotes",AST:"Asistencias","3PM":"3PM",PRA:"PRA"};
+function resumen(){const R={};Object.entries(hist()).forEach(([f,D])=>Object.entries(D.jug).forEach(([id,j])=>{const x=R[id]||(R[id]={nom:j.nom,ab:j.ab,n:0,pend:[],fechas:new Set(),t:{},m:{}});x.fechas.add(f);
+ Object.entries(j.lines).forEach(([k,o])=>{x.n++;if(o.v==null){if(!x.pend.includes(f))x.pend.push(f);return;}comps(o).forEach(([c,ok])=>{if(ok==null)return;[x.t,x.m[k]||(x.m[k]={})].forEach(a=>{const z=a[c]||(a[c]=[0,0]);z[0]+=ok?1:0;z[1]++;});});});}));return R;}
+const fila=a=>CR.map(c=>{const z=a[c];return'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>'+c+'</span><span>'+(z?'cumplió <b>'+z[0]+'</b> de '+z[1]+' · <b style="color:'+colorPct(z[0]/z[1]*100)+'">'+Math.round(z[0]/z[1]*100)+'%</b>':'–')+'</span></div>';}).join("");
+function jugTab(){const R=Object.entries(resumen()).sort((a,b)=>a[1].nom.localeCompare(b[1].nom));
+ E("kjg").innerHTML=R.length?'<button type="button" class="chip" data-ver="1" style="margin-bottom:8px">⏰ Verificar pendientes</button><div class="foot" style="text-align:left">Solo cuentan los partidos ya verificados. Línea y Proyección: cumple si igualó o superó la cifra. Recomendación: respeta Over o Under.</div>'+R.map(([id,x])=>det("j|"+id,'<b>'+esc(x.nom)+'</b> <small>'+esc(x.ab)+' · '+x.fechas.size+' fecha(s) · '+x.n+' línea(s)</small>'+fila(x.t),Object.keys(x.m).map(k=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+NM[k]+'</b>'+fila(x.m[k])+'</div>').join("")||'<div class="foot">Sin resultados verificados todavía.</div>')).join(""):'<div class="foot">Aún no has consultado jugadores.</div>';}
+E("kjg").onclick=async e=>{const b=e.target.closest("[data-ver]");if(!b)return;b.disabled=true;b.textContent="Verificando…";
+ for(const[id,x]of Object.entries(resumen()))for(const f of x.pend)await verificar(f,id,{});jugTab();enviar();};
+
+const UK="nba_state_v1_sheet",SK="nba_sh_sent";let ocupado=false,estado="";
+const plano=(o,p,r)=>{Object.entries(o||{}).forEach(([k,v])=>{const n=p+k;if(k==="bets"||k==="html"||v==null)return;if(typeof v==="object"&&!Array.isArray(v))plano(v,n+".",r);else r[n]=typeof v==="object"?JSON.stringify(v).slice(0,2000):typeof v==="string"?v.slice(0,500):v;});return r;};
+const si=x=>x==null?"":x?1:0;
+function tablas(){const T={Picks:[],V18:[],V19:[],V20_Match:[],Consultas:[],Apuestas:[]};
+ Object.entries(hist()).forEach(([f,D])=>Object.entries(D.jug).forEach(([id,j])=>Object.entries(j.lines).forEach(([k,o])=>{const c=o.v!=null?comps(o):[];T.Picks.push({id:f+"|"+id+"|"+k,fecha:f,jugador_id:id,jugador:j.nom,equipo:j.ab,mercado:k,linea:o.L,fuente:o.src,proyeccion:+o.mu.toFixed(2),prob_linea:+o.p.toFixed(3),minutos:o.min,historial:o.hit==null?"":+o.hit.toFixed(3),partidos:o.n,piso:o.piso==null?"":+o.piso.toFixed(1),p25:o.p25==null?"":+o.p25.toFixed(1),rec_lado:o.rec?o.rec.side:"-",rec_linea:o.rec?o.rec.L:"-",rec_prob:o.rec?+o.rec.p.toFixed(3):"-",resultado:o.v==null?"":o.v,cumple_linea:si(c[0]&&c[0][1]),cumple_proyeccion:si(c[1]&&c[1][1]),cumple_recomendacion:si(c[2]&&c[2][1])});})));
+ [["V18","nba_v18_log"],["V19","nba_v19_log"],["V20_Match","nba_v20_log"],["Consultas","nba_v25_cons"]].forEach(([n,key])=>(LS(key)||[]).forEach(e=>{if(!e||!e.id)return;T[n].push(plano(e,"",{id:e.id}));(e.bets||[]).forEach(b=>T.Apuestas.push(plano(b,"",{id:n+"|"+e.id+"|"+b.ts+"|"+b.k+"|"+b.side,origen:n,registro:e.id})));}));return T;}
+const hh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h;};
+function shEstado(){const el=E("kshst");if(el)el.textContent=estado;}
+async function enviar(todo){const c=LS(UK);if(!c||!c.url||ocupado)return;ocupado=true;
+ try{const env=todo?{}:LS(SK)||{},cola=[];Object.entries(tablas()).forEach(([n,fs])=>fs.forEach(r=>{const k=n+"|"+r.id,h=hh(JSON.stringify(r));if(env[k]!==h)cola.push([n,r,k,h]);}));
+  for(let i=0;i<cola.length;i+=200){const lote=cola.slice(i,i+200),t={};lote.forEach(([n,r])=>(t[n]||(t[n]=[])).push(r));estado="Enviando…";shEstado();
+   const j=await(await fetch(c.url,{method:"POST",body:JSON.stringify({clave:c.clave,tablas:t}),redirect:"follow"})).json();if(j.error||!j.ok)throw new Error(j.error||"respuesta inesperada");
+   lote.forEach(x=>env[x[2]]=x[3]);localStorage.setItem(SK,JSON.stringify(env));}
+  estado="✅ Hoja al día · "+new Date().toLocaleString("es-CL")+(cola.length?" · "+cola.length+" fila(s) enviadas":"");
+ }catch(e){estado="⚠️ No se pudo guardar en la hoja: "+(e.message||e);}finally{ocupado=false;shEstado();}}
+function shTab(){const c=LS(UK)||{};E("ksh").innerHTML='<div class="card"><div class="sec" style="margin-top:0">📗 Guardar en Google Sheets</div><label>URL del script de la hoja (termina en /exec)</label><input id="kshu" value="'+esc(c.url||"")+'"><label>Clave</label><input id="kshk" type="password" value="'+esc(c.clave||"")+'"><button type="button" class="chip" data-s="g">Conectar y guardar</button> <button type="button" class="chip" data-s="t">Reenviar todo</button><div class="foot" id="kshst" style="text-align:left"></div></div>';if(!c.url)estado="Sin conectar: todavía no se guarda en Sheets.";shEstado();}
+E("ksh").onclick=e=>{const a=e.target.dataset.s;if(!a)return;const url=E("kshu").value.trim(),clave=E("kshk").value;if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){estado="La URL debe ser la de tu script y terminar en /exec.";return shEstado();}localStorage.setItem(UK,JSON.stringify({url,clave}));enviar(a==="t"||a==="g");};
+E("ktabs").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;["kag","kjg","ksh"].forEach(i=>E(i).classList.toggle("hidden",i!==b.dataset.k));E("ktabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.k==="kjg")jugTab();if(b.dataset.k==="ksh")shTab();else pinta();window.scrollTo(0,0);};
+setTimeout(enviar,4000);setInterval(enviar,30000);document.addEventListener("visibilitychange",()=>enviar());
 lista();pinta();setTimeout(()=>{if(!E("viewPicks").classList.contains("hidden"))init();},1500);
 })();
 
