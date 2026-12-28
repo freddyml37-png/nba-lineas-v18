@@ -135,10 +135,11 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
 .rtab{flex:1;background:none;border:0;color:var(--mut);font-size:11px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px}.rtab span.i{font-size:18px}.rtab.on{color:var(--acc);background:rgba(255,122,26,.1)}
 .mx .big2{font-size:34px;font-weight:900;line-height:1}.mx .tn{font-size:13px;font-weight:700;margin-bottom:4px}
 .mx .sub{color:var(--mut);font-size:12px;margin:2px 0 4px}.mx .blk{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.dc{background:#fff;color:#2b2c2d;border-radius:10px;padding:14px 12px;margin-top:12px}.dc h3{margin:0 0 10px;font-size:17px}
-.dc table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}.dc th,.dc td{text-align:left;padding:9px 10px;border-bottom:1px solid #e5e6e8;background:#fff;color:#2b2c2d;position:static}
-.dc th{font-size:11px;color:#48494a;text-transform:uppercase}.dc tr:nth-child(even) td{background:#f9fafa}.dc td:first-child,.dc th:first-child{position:sticky;left:0;color:#6c6d6f;border-right:1px solid #e5e6e8;width:1%}
-.dc td:nth-child(2){font-weight:700}.dc i{color:#d00;font-style:normal;font-size:11px;margin-left:4px}.dc .gl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:11px;color:#6c6d6f;margin-top:14px}.dc .gl b{color:#2b2c2d}
+.dc{background:var(--bg);color:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 12px;margin-top:12px}.dc h3{margin:0 0 10px;font-size:17px;color:#fff}
+.dc table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}.dc th,.dc td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--bg);color:#fff;position:static}
+.dc th{font-size:11px;text-transform:uppercase}.dc td:first-child,.dc th:first-child{position:sticky;left:0;border-right:1px solid var(--line);width:1%}
+.dc td:nth-child(2){font-weight:700}.dc i{color:#d00;font-style:normal;font-size:11px;font-weight:700;margin-left:4px}.dc .gl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:11px;margin-top:14px}
+.dc .bj{border-top:1px solid var(--line);padding:9px 0;font-size:13px}.dc .bj small{display:block;font-size:12px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -2173,12 +2174,15 @@ async function ver(){const id=E("dteam").value,mio=++turno,S=E("dStatus"),O=E("d
  S.innerHTML='<div class="msg info">Consultando ESPN…</div>';
  try{const t=equipos.find(x=>x.id===id),[d,inj]=await Promise.all([filas(id),cargaLesiones()]);if(mio!==turno)return;
   if(!Object.keys(d).length)throw new Error("ESPN no entregó la tabla de este equipo.");
-  const est={};((inj||{})[t.displayName]||[]).forEach(i=>est[normalize(i.name)]=i.st);
-  const celda=a=>{if(!a)return"<td>–</td>";const m=marcaL(est[normalize(a.n)]||a.st);return"<td>"+esc(a.n)+(m?"<i>"+m+"</i>":"")+"</td>";};
+  const est={};((inj||{})[t.displayName]||[]).forEach(i=>est[normalize(i.name)]=i);
+  const bajas=new Map();
+  const celda=a=>{if(!a)return"<td>–</td>";const k=normalize(a.n),x=est[k],st=(x&&x.st)||a.st,m=marcaL(st);if(m)bajas.set(k,{n:a.n,m,st,det:x&&x.det,ret:x&&x.ret});return"<td>"+esc(a.n)+(m?"<i>"+m+"</i>":"")+"</td>";};
   const n=Math.max(5,...Object.values(d).map(x=>x.length));
   const col=[...Array(n).keys()];
   O.innerHTML='<div class="dc"><h3>Tabla De Profundidad</h3><div class="scroll"><table><thead><tr><th></th>'+col.map(i=>"<th>"+(ORD[i]||(i+1)+"º")+"</th>").join("")+"</tr></thead><tbody>"+POS.map(k=>"<tr><td>"+k+"</td>"+col.map(i=>celda((d[k]||[])[i])).join("")+"</tr>").join("")+
    '</tbody></table></div><div class="gl"><span><b>PG:</b> Base</span><span><b>SG:</b> Escolta</span><span><b>SF:</b> Alero</span><span><b>PF:</b> Ala-pívot</span><span><b>C:</b> Pívot</span><span><i>DD</i> Día a día</span><span><i>O</i> Fuera</span></div></div>';
+  const li=[...bajas.values()].map(j=>'<div class="bj"><b>'+esc(j.n)+"</b><i>"+j.m+"</i> · "+esc(TR_EST[j.st]||j.st)+"<small>Motivo: "+esc(j.det?trDet(j.det):"sin detalle")+"</small><small>Posible regreso: "+esc(j.ret?fmtRet(j.ret):"sin fecha informada")+"</small></div>").join("");
+  O.innerHTML+='<div class="dc"><h3>Bajas y posibles fechas de regreso</h3>'+(li||'<div class="bj">'+(inj?"Sin jugadores marcados.":"Reporte no disponible.")+"</div>")+"</div>";
   S.innerHTML=inj?"":'<div class="msg info">No se pudo cargar el reporte de lesionados.</div>';
  }catch(e){if(mio===turno)S.innerHTML='<div class="msg err">'+esc(e.message||String(e))+"</div>";}}
 window.profInit=async function(){if(equipos)return ver();
