@@ -135,12 +135,16 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
 .rtab{flex:1;background:none;border:0;color:var(--mut);font-size:11px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px}.rtab span.i{font-size:18px}.rtab.on{color:var(--acc);background:rgba(255,122,26,.1)}
 .mx .big2{font-size:34px;font-weight:900;line-height:1}.mx .tn{font-size:13px;font-weight:700;margin-bottom:4px}
 .mx .sub{color:var(--mut);font-size:12px;margin:2px 0 4px}.mx .blk{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.dc{background:#fff;color:#2b2c2d;border-radius:10px;padding:14px 12px;margin-top:12px}.dc h3{margin:0 0 10px;font-size:17px}
+.dc table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}.dc th,.dc td{text-align:left;padding:9px 10px;border-bottom:1px solid #e5e6e8;background:#fff;color:#2b2c2d;position:static}
+.dc th{font-size:11px;color:#48494a;text-transform:uppercase}.dc tr:nth-child(even) td{background:#f9fafa}.dc td:first-child,.dc th:first-child{position:sticky;left:0;color:#6c6d6f;border-right:1px solid #e5e6e8;width:1%}
+.dc td:nth-child(2){font-weight:700}.dc i{color:#d00;font-style:normal;font-size:11px;margin-left:4px}.dc .gl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:11px;color:#6c6d6f;margin-top:14px}.dc .gl b{color:#2b2c2d}
 </style>
 </head>
 <body>
 
 <h1>🏀 NBA Líneas</h1>
-<div class="toptabs"><button class="toptab on" data-v="l"><span class="ti">📋</span>Líneas</button><button class="toptab" data-v="e"><span class="ti">⚡</span>Eficiencia jugador</button><button class="toptab" data-v="u"><span class="ti">👥</span>Usage equipo</button><button class="toptab" data-v="p"><span class="ti">🏟️</span>Partidos</button><button class="toptab" data-v="a"><span class="ti">🚑</span>Jugador ausente</button><button class="toptab" data-v="m"><span class="ti">⚔️</span>Match</button><button class="toptab" data-v="r"><span class="ti">📈</span>Registro</button><button class="toptab" data-v="k"><span class="ti">🎯</span>Picks del día</button></div>
+<div class="toptabs"><button class="toptab on" data-v="l"><span class="ti">📋</span>Líneas</button><button class="toptab" data-v="e"><span class="ti">⚡</span>Eficiencia jugador</button><button class="toptab" data-v="u"><span class="ti">👥</span>Usage equipo</button><button class="toptab" data-v="p"><span class="ti">🏟️</span>Partidos</button><button class="toptab" data-v="a"><span class="ti">🚑</span>Jugador ausente</button><button class="toptab" data-v="m"><span class="ti">⚔️</span>Match</button><button class="toptab" data-v="r"><span class="ti">📈</span>Registro</button><button class="toptab" data-v="k"><span class="ti">🎯</span>Picks del día</button><button class="toptab" data-v="d"><span class="ti">🪜</span>Profundidad de equipo</button></div>
 <div id="viewLineas">
 
 <!-- ========== FORMULARIO ========== -->
@@ -291,6 +295,11 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
  </div>
  <div id="maStatus"></div>
  <div id="maOut"></div>
+</div>
+
+<div id="viewDepth" class="hidden">
+ <div class="card"><label for="dteam">Equipo</label><select id="dteam"></select></div>
+ <div id="dStatus"></div><div id="dOut"></div>
 </div>
 
 <div id="viewUsage" class="hidden">
@@ -749,10 +758,10 @@ function histCard(R){const{rival,res,st,pT,pR,dR,dias,hist}=R;
  let h='<div class="card"><div class="sec" style="margin-top:0">¿Se cumplió la proyección? vs '+esc(rival)+"</div>";
  if(!hist.length)return h+'<div class="msg info" style="margin:0">Sin partidos previos contra '+esc(rival)+" en esta ni en la temporada anterior.</div></div>";
  const K=[["PTS",res.pts],["REB",res.reb],["AST",res.ast],["PRA",res.pra]],n=hist.length,val=(g,k)=>k==="PRA"?g.PTS+g.REB+g.AST:g[k],old=hist.some(g=>g.old);
- h+='<div class="leg" style="margin-bottom:8px"><span>Últimos '+n+' partidos vs '+esc(rival)+(old?" (incluye temporada anterior)":"")+"</span><span>✓ = real ≥ proyección</span></div>";
- K.forEach(([k,p])=>{const c=hist.filter(g=>val(g,k)>=p).length,pc=c/n*100;h+=`<div class="lv"><span>${k} (proy. ${p})</span><b>${c}/${n} · ${r(pc,0)}%</b></div>`+bar(pc,0,100,null,pc>=60?"var(--ok)":pc>=40?"#eab308":"var(--bad)");});
+ h+='<div class="leg" style="margin-bottom:8px"><span>Últimos '+n+' partidos vs '+esc(rival)+(old?" (incluye temporada anterior)":"")+"</span><span>✓ = real ≥ número entero de la proyección</span></div>";
+ K.forEach(([k,p])=>{const c=hist.filter(g=>val(g,k)>=Math.floor(p)).length,pc=c/n*100;h+=`<div class="lv"><span>${k} (proy. ${p})</span><b>${c}/${n} · ${r(pc,0)}%</b></div>`+bar(pc,0,100,null,pc>=60?"var(--ok)":pc>=40?"#eab308":"var(--bad)");});
  h+='<div class="scroll" style="margin-top:8px"><table><thead><tr><th class="l">Fecha</th><th>L/V</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>PRA aj.</th></tr></thead><tbody>';
- hist.forEach(g=>{h+=`<tr><td class="l">${g.fe}</td><td>${g.loc==="LOCAL"?"L":"V"}</td><td>${g.MIN}</td>`+K.map(([k,p])=>`<td class="${val(g,k)>=p?"ok":"no"}">${r(val(g,k),1)}</td>`).join("")+`<td>${proyectar(g.MIN,st,pT,pR,dR,dias,R.bs).pra}</td></tr>`;});
+ hist.forEach(g=>{h+=`<tr><td class="l">${g.fe}</td><td>${g.loc==="LOCAL"?"L":"V"}</td><td>${g.MIN}</td>`+K.map(([k,p])=>`<td class="${val(g,k)>=Math.floor(p)?"ok":"no"}">${r(val(g,k),1)}</td>`).join("")+`<td>${proyectar(g.MIN,st,pT,pR,dR,dias,R.bs).pra}</td></tr>`;});
  const av=k=>r(hist.reduce((s,g)=>s+val(g,k),0)/n,1);
  h+=`<tr><td class="l"><b>Prom. total</b></td><td></td><td>${r(hist.reduce((s,g)=>s+g.MIN,0)/n,1)}</td>`+K.map(([k])=>`<td><b>${av(k)}</b></td>`).join("")+"<td></td></tr>";
  const hv=R.cond==="TODOS"?[]:hist.filter(g=>g.loc===R.cond),av2=k=>r(hv.reduce((s,g)=>s+val(g,k),0)/hv.length,1);
@@ -814,7 +823,7 @@ async function analizarEff(sel){const nom=$("ejug").value.trim(),temp=parseInt($
   hist=hist.slice(0,7);
   window.__V18={pl:pl,P:P,j:j,temp:temp};renderEff({nom:j.nombre,pos,team:team||"N/D",rival,cond,mB,mR,min,temp,st,res:proyectar(min,st,pT,pR,dR,dias,bs),pT,pR,dR,bs,dias,last,fecha,hist,aviso,usoAnt,lineas:{PTS:ln("lpts"),REB:ln("lreb"),AST:ln("last"),"3PM":ln("l3pm"),PRA:ln("lpra")}});
  }catch(e){err(esc(String(e.message||e)));}finally{b.disabled=false;b.textContent="Calcular eficiencia";}}
-function verVista(v){$("viewLineas").classList.toggle("hidden",v!=="l");$("viewEff").classList.toggle("hidden",v!=="e");$("viewUsage").classList.toggle("hidden",v!=="u");$("viewPartidos").classList.toggle("hidden",v!=="p");$("viewAusente").classList.toggle("hidden",v!=="a");$("viewMatch").classList.toggle("hidden",v!=="m");$("viewPicks").classList.toggle("hidden",v!=="k");document.querySelectorAll(".toptab").forEach(t=>t.classList.toggle("on",t.dataset.v===v));try{localStorage.setItem("nba_view",v);}catch(e){}document.querySelectorAll(".toptab.on").forEach(t=>t.scrollIntoView({inline:"center",block:"nearest"}));window.scrollTo(0,0);if(v==="p"&&!window.__pc){window.__pc=1;consultaPartidos();}}
+function verVista(v){$("viewDepth").classList.toggle("hidden",v!=="d");if(v==="d"&&window.profInit)window.profInit();$("viewLineas").classList.toggle("hidden",v!=="l");$("viewEff").classList.toggle("hidden",v!=="e");$("viewUsage").classList.toggle("hidden",v!=="u");$("viewPartidos").classList.toggle("hidden",v!=="p");$("viewAusente").classList.toggle("hidden",v!=="a");$("viewMatch").classList.toggle("hidden",v!=="m");$("viewPicks").classList.toggle("hidden",v!=="k");document.querySelectorAll(".toptab").forEach(t=>t.classList.toggle("on",t.dataset.v===v));try{localStorage.setItem("nba_view",v);}catch(e){}document.querySelectorAll(".toptab.on").forEach(t=>t.scrollIntoView({inline:"center",block:"nearest"}));window.scrollTo(0,0);if(v==="p"&&!window.__pc){window.__pc=1;consultaPartidos();}}
 (function(){document.querySelectorAll(".toptab").forEach(t=>t.onclick=()=>verVista(t.dataset.v));
  $("eteam").innerHTML='<option value="AUTO">Automático</option>'+EQ.map(x=>`<option value="${x[0]}">${x[0]} – ${x[1]}</option>`).join("");
  $("erival").innerHTML='<option value="">Elige rival…</option>'+EQ.map(x=>`<option value="${x[0]}">${x[0]} – ${x[1]}</option>`).join("");
@@ -1517,7 +1526,7 @@ const marca=(ok,txt)=>(ok?'<span style="color:var(--ok)">✅ ':'<span style="col
 const cumple=(side,L,v)=>side==="Over"?v>=Math.ceil(L):v<Math.ceil(L);
 const comps=o=>{const pr=+o.mu.toFixed(1);return[
  ["Línea",o.v>=Math.ceil(o.L),o.v+" vs "+o.L],
- ["Proyección",o.v>=pr,o.v+" vs "+pr.toFixed(1)],
+ ["Proyección",o.v>=Math.floor(pr),o.v+" vs "+pr.toFixed(1)],
  ["Recomendación",o.rec?cumple(o.rec.side,o.rec.L,o.v):null,o.rec?o.v+" vs "+o.rec.side+" "+o.rec.L+" ("+pc(o.rec.p)+")":"sin recomendación"]];};
 function lineaHtml(k,o){const res=o.v!=null;
  return'<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>'+LB[k]+' línea '+o.L+'</b> <small>('+o.src+')</small> <span class="pct" style="color:'+colorPct(o.p*100)+'">'+pc(o.p)+'</span><div class="foot" style="text-align:left">Proyección '+o.mu.toFixed(1)+' en '+o.min+' min · historial '+pc(o.hit)+' ('+o.n+' partidos) · <b>Piso '+(o.piso==null?"–":o.piso.toFixed(1))+' · P25 '+(o.p25==null?"–":o.p25.toFixed(1))+'</b>'+(o.n<10?" ⚠️ muestra chica":"")+(o.hit!=null&&Math.abs(o.hit-o.p)>0.25?" ⚠️ modelo e historial discrepan":"")+(k==="PRA"?" · PRA sin calibrar":"")+'</div><div class="msg info" style="margin:8px 0 0">'+o.t+'</div>'+(res?'<div style="margin-top:6px">Hizo <b>'+o.v+'</b>'+comps(o).map(([n,ok,t])=>'<br>'+n+': '+(ok==null?'<span style="color:var(--mut)">– '+t+'</span>':marca(ok,t))).join("")+'</div>':"")+'</div>';}
@@ -1577,7 +1586,7 @@ function resumen(){const R={};Object.entries(hist()).forEach(([f,D])=>Object.ent
  Object.entries(j.lines).forEach(([k,o])=>{x.n++;if(o.v==null){if(!x.pend.includes(f))x.pend.push(f);return;}comps(o).forEach(([c,ok])=>{if(ok==null)return;[x.t,x.m[k]||(x.m[k]={})].forEach(a=>{const z=a[c]||(a[c]=[0,0]);z[0]+=ok?1:0;z[1]++;});});});}));return R;}
 const fila=a=>CR.map(c=>{const z=a[c];return'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>'+c+'</span><span>'+(z?'cumplió <b>'+z[0]+'</b> de '+z[1]+' · <b style="color:'+colorPct(z[0]/z[1]*100)+'">'+Math.round(z[0]/z[1]*100)+'%</b>':'–')+'</span></div>';}).join("");
 function jugTab(){const R=Object.entries(resumen()).sort((a,b)=>a[1].nom.localeCompare(b[1].nom));
- E("kjg").innerHTML=R.length?'<button type="button" class="chip" data-ver="1" style="margin-bottom:8px">⏰ Verificar pendientes</button><div class="foot" style="text-align:left">Solo cuentan los partidos ya verificados. Línea y Proyección: cumple si igualó o superó la cifra. Recomendación: respeta Over o Under.</div>'+R.map(([id,x])=>det("j|"+id,'<b>'+esc(x.nom)+'</b> <small>'+esc(x.ab)+' · '+x.fechas.size+' fecha(s) · '+x.n+' línea(s)</small>'+fila(x.t),Object.keys(x.m).map(k=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+NM[k]+'</b>'+fila(x.m[k])+'</div>').join("")||'<div class="foot">Sin resultados verificados todavía.</div>')).join(""):'<div class="foot">Aún no has consultado jugadores.</div>';}
+ E("kjg").innerHTML=R.length?'<button type="button" class="chip" data-ver="1" style="margin-bottom:8px">⏰ Verificar pendientes</button><div class="foot" style="text-align:left">Solo cuentan los partidos ya verificados. Línea: cumple si igualó o superó la cifra. Proyección: cumple si igualó o superó su número entero (28.9 se toma como 28). Recomendación: respeta Over o Under.</div>'+R.map(([id,x])=>det("j|"+id,'<b>'+esc(x.nom)+'</b> <small>'+esc(x.ab)+' · '+x.fechas.size+' fecha(s) · '+x.n+' línea(s)</small>'+fila(x.t),Object.keys(x.m).map(k=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+NM[k]+'</b>'+fila(x.m[k])+'</div>').join("")||'<div class="foot">Sin resultados verificados todavía.</div>')).join(""):'<div class="foot">Aún no has consultado jugadores.</div>';}
 E("kjg").onclick=async e=>{const b=e.target.closest("[data-ver]");if(!b)return;b.disabled=true;b.textContent="Verificando…";
  for(const[id,x]of Object.entries(resumen()))for(const f of x.pend)await verificar(f,id,{});jugTab();enviar();};
 
@@ -2140,6 +2149,45 @@ function guardaUI(){try{SCR[VIEW_ACT]=window.scrollY;const op={};OUTS.forEach(id
  try{Object.assign(SCR,ui.scr||{});const v=ui.view||"l",sc=SCR[v]||0;if(v!=="l")verVista(v);VIEW_ACT=v;SCR[v]=sc;
   setTimeout(()=>{window.scrollTo(0,sc);reabre("paOut",op.paOut);},120);setTimeout(()=>window.scrollTo(0,sc),700);}catch(e){}
  RESTAURANDO=false;})();
+</script>
+<script>
+/* ===== PROFUNDIDAD DE EQUIPO (depth chart de ESPN) ===== */
+(function(){
+const POS=["PG","SG","SF","PF","C"],ORD=["STARTER","2º","3º","4º","5º"];
+const E=i=>document.getElementById(i);let equipos=null,turno=0;
+const marcaL=st=>!st?"":/day.to.day/i.test(st)?"DD":/^out/i.test(st)?"O":/question/i.test(st)?"Q":/doubt/i.test(st)?"D":/susp/i.test(st)?"SUSP":"";
+async function filas(id){
+ try{const j=await getJSON(BASE+"/teams/"+id+"/depthcharts"),out={};
+  (j.depthchart||j.items||[]).forEach(g=>Object.values(g.positions||{}).forEach(p=>{const k=String((p.position||{}).abbreviation||"").toUpperCase();
+   if(POS.includes(k))out[k]=(p.athletes||[]).map(a=>a.athlete||a).map(a=>({id:String(a.id),n:a.displayName||a.fullName,st:((a.injuries||[])[0]||{}).status}));}));
+  if(Object.keys(out).length)return out;}catch(e){}
+ /* respaldo: API core de ESPN + plantilla para los nombres */
+ const h=new Date(),temp=h.getMonth()>=9?h.getFullYear()+1:h.getFullYear();
+ const[c,r]=await Promise.all([getJSON("https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/"+temp+"/teams/"+id+"/depthcharts"),getJSON(BASE+"/teams/"+id+"/roster")]);
+ const nom={};(r.athletes||[]).flatMap(a=>a.items||[a]).forEach(a=>nom[a.id]=a.displayName||a.fullName);
+ const out={};(c.items||[]).forEach(g=>Object.entries(g.positions||{}).forEach(([key,p])=>{const k=key.toUpperCase();if(!POS.includes(k))return;
+  out[k]=(p.athletes||[]).slice().sort((a,b)=>a.rank-b.rank).map(a=>{const i=(String((a.athlete||{}).$ref||"").match(/athletes\/(\d+)/)||[])[1];return{id:i,n:nom[i]||"–"};});}));
+ return out;
+}
+async function ver(){const id=E("dteam").value,mio=++turno,S=E("dStatus"),O=E("dOut");O.innerHTML="";if(!id){S.innerHTML="";return;}
+ S.innerHTML='<div class="msg info">Consultando ESPN…</div>';
+ try{const t=equipos.find(x=>x.id===id),[d,inj]=await Promise.all([filas(id),cargaLesiones()]);if(mio!==turno)return;
+  if(!Object.keys(d).length)throw new Error("ESPN no entregó la tabla de este equipo.");
+  const est={};((inj||{})[t.displayName]||[]).forEach(i=>est[normalize(i.name)]=i.st);
+  const celda=a=>{if(!a)return"<td>–</td>";const m=marcaL(est[normalize(a.n)]||a.st);return"<td>"+esc(a.n)+(m?"<i>"+m+"</i>":"")+"</td>";};
+  const n=Math.max(5,...Object.values(d).map(x=>x.length));
+  const col=[...Array(n).keys()];
+  O.innerHTML='<div class="dc"><h3>Tabla De Profundidad</h3><div class="scroll"><table><thead><tr><th></th>'+col.map(i=>"<th>"+(ORD[i]||(i+1)+"º")+"</th>").join("")+"</tr></thead><tbody>"+POS.map(k=>"<tr><td>"+k+"</td>"+col.map(i=>celda((d[k]||[])[i])).join("")+"</tr>").join("")+
+   '</tbody></table></div><div class="gl"><span><b>PG:</b> Base</span><span><b>SG:</b> Escolta</span><span><b>SF:</b> Alero</span><span><b>PF:</b> Ala-pívot</span><span><b>C:</b> Pívot</span><span><i>DD</i> Día a día</span><span><i>O</i> Fuera</span></div></div>';
+  S.innerHTML=inj?"":'<div class="msg info">No se pudo cargar el reporte de lesionados.</div>';
+ }catch(e){if(mio===turno)S.innerHTML='<div class="msg err">'+esc(e.message||String(e))+"</div>";}}
+window.profInit=async function(){if(equipos)return ver();
+ try{equipos=(await getJSON(BASE+"/teams")).sports[0].leagues[0].teams.map(x=>x.team).sort((a,b)=>a.displayName.localeCompare(b.displayName));
+  E("dteam").innerHTML='<option value="">Elige equipo…</option>'+equipos.map(t=>'<option value="'+t.id+'">'+esc(t.displayName)+"</option>").join("");}
+ catch(e){E("dStatus").innerHTML='<div class="msg err">'+esc(e.message||String(e))+"</div>";}};
+E("dteam").onchange=ver;
+if(!E("viewDepth").classList.contains("hidden"))window.profInit();
+})();
 </script>
 </body>
 </html>
