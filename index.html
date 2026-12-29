@@ -279,6 +279,7 @@ tr.sp td{background:var(--card);color:var(--mut);font-size:11px;text-transform:u
 <div id="viewReg" class="hidden"><div id="regMain"></div><div id="regEq" class="hidden"></div><div id="regCl" class="hidden"></div><div id="regHc" class="hidden"></div><div id="regHs" class="hidden"></div><nav class="tabs" id="regTabs"><button class="rtab on" data-r="r" onclick="v35Sub('r')"><span class="i">📝</span>Registro</button><button class="rtab" data-r="e" onclick="v35Sub('e')"><span class="i">🏀</span>Equipos</button><button class="rtab" data-r="c" onclick="v35Sub('c')"><span class="i">🎟️</span>Clasif. Playoffs</button><button class="rtab" data-r="h" onclick="v35Sub('h')"><span class="i">📐</span>Hándicap</button><button class="rtab" data-r="s" onclick="v35Sub('s')"><span class="i">🗂️</span>Historial</button></nav></div>
 <div id="viewPicks" class="hidden" style="padding-bottom:80px"><div id="kag"><details class="card" data-o="jug" open><summary><b>Elegir jugadores</b></summary>
 <div class="row r2"><div><label>Fecha del partido</label><input type="date" id="kfecha"></div><div><label>Equipo</label><select id="kteam"></select></div></div>
+<button type="button" class="chip" id="kext" style="margin:8px 0">📥 Extraer Jugadores</button><div id="kextst" class="foot" style="text-align:left"></div>
 <div id="kjug"></div></details>
 <div id="ksel"></div>
 <button class="go" id="kgo">Agente</button><div id="kst" style="margin-top:12px"></div><div id="kout"></div></div><div id="kjg" class="hidden"></div><div id="ksh" class="hidden"></div><nav class="tabs" id="ktabs"><button class="ktab on" data-k="kag"><span class="i">🤖</span>Agente</button><button class="ktab" data-k="kjg"><span class="i">👤</span>Jugadores</button><button class="ktab" data-k="ksh"><span class="i">📗</span>Google Sheets</button></nav></div>
@@ -1551,6 +1552,8 @@ async function verificar(f,id,b){const H=hist(),j=H[f]&&H[f].jug[id];if(!j)retur
   if(!((ev.competitions[0].status||ev.status||{}).type||{}).completed)throw new Error("El partido aún no termina.");
   const sm=await getJSON(BASE+"/summary",{event:ev.id});let row=null;
   ((sm.boxscore||{}).players||[]).forEach(t=>{const g=(t.statistics||[])[0];if(!g)return;const nm=g.names||g.labels||[];(g.athletes||[]).forEach(a=>{if(String(a.athlete.id)===id&&a.stats&&a.stats.length){row={};nm.forEach((n,i)=>row[n]=parseFloat(a.stats[i]));}});});
+  const jugaron=new Set(),dnp=[];((sm.boxscore||{}).players||[]).forEach(t=>((t.statistics||[])[0]?.athletes||[]).forEach(a=>{if(a.didNotPlay){if(a.reason&&!/coach/i.test(a.reason))dnp.push(a.athlete.displayName);}else jugaron.add(nz(a.athlete.displayName));}));
+  if(j.out||dnp.length)j.out=[...new Set([...(j.out||[]),...dnp])].filter(n=>!jugaron.has(nz(n)));
   if(!row||!(row.MIN>0))j.nota="No jugó: no cuenta como acierto ni fallo.";
   else{const val_={PTS:row.PTS,REB:row.REB,AST:row.AST,"3PM":row["3PT"],PRA:row.PTS+row.REB+row.AST};Object.keys(j.lines).forEach(k=>{if(!isNaN(val_[k]))j.lines[k].v=val_[k];});j.nota="Jugó "+row.MIN+" min.";}
  }catch(e){j.nota=e.message||String(e);}
@@ -1572,7 +1575,7 @@ async function agente(){const ids=Object.keys(SEL),fecha=E("kfecha").value;if(!i
     const lin={},mk={},src={};for(const k in x.m){const man=parseFloat(String(x.m[k]).replace(",",".")),m=mercado(data[[g.t1,g.t2].sort().join("@")],nom,k);mk[k]=m;const L=man>0?man:m&&m.line;if(L){lin[k]=L;src[k]=man>0?"manual":"mercado";}else av.push(nom+" "+LB[k]+": sin línea, escríbela a mano.");}
     if(!Object.keys(lin).length)continue;const d=await datos(x.p,g,fecha),r=analiza(d,lin);
     ctx[m_]='<div class="foot" style="text-align:left"><p>Bajas '+esc(g.t1)+': '+baja(g.t1)+'</p><p>Bajas '+esc(g.t2)+': '+baja(g.t2)+'</p>Ritmo y DefRtg ('+RIT_NOTA+'): ritmo de '+esc(g.t1)+' '+d.R.pT+', de '+esc(g.t2)+' '+d.R.pR+' · DefRtg de '+esc(g.t2)+' '+d.R.dR+'. Es contexto: no cambia el porcentaje.</div>';
-    const H=hist(),D=H[fecha]||(H[fecha]={jug:{},ctx:{}}),J=D.jug[id]||(D.jug[id]={nom,ab:x.p.ab,lines:{}});D.ctx[m_]=ctx[m_];delete J.nota;
+    const H=hist(),D=H[fecha]||(H[fecha]={jug:{},ctx:{}}),J=D.jug[id]||(D.jug[id]={nom,ab:x.p.ab,lines:{}});D.ctx[m_]=ctx[m_];delete J.nota;J.rv=g.t2;J.out=inj?[...(inj[g.t1]||[]),...(inj[g.t2]||[])].filter(i=>/^out/i.test(i.st)).map(i=>i.name):null;
     for(const k in lin)J.lines[k]=registro(k,lin[k],r[k],mk[k],src[k]);saveH(H);listos++;
    }catch(e){av.push(nom+": "+e.message);}}
   OPEN.delete(fecha);pinta();msg((listos?listos+" jugador(es) guardados. Toca ⏰ cuando termine el partido.":"No se guardó ningún jugador.")+(av.length?"<br>"+av.map(esc).join("<br>"):""));
@@ -1586,8 +1589,35 @@ const CR=["Línea","Proyección","Recomendación"],NM={PTS:"Puntos",REB:"Rebotes
 function resumen(){const R={};Object.entries(hist()).forEach(([f,D])=>Object.entries(D.jug).forEach(([id,j])=>{const x=R[id]||(R[id]={nom:j.nom,ab:j.ab,n:0,pend:[],fechas:new Set(),t:{},m:{}});x.fechas.add(f);
  Object.entries(j.lines).forEach(([k,o])=>{x.n++;if(o.v==null){if(!x.pend.includes(f))x.pend.push(f);return;}comps(o).forEach(([c,ok])=>{if(ok==null)return;[x.t,x.m[k]||(x.m[k]={})].forEach(a=>{const z=a[c]||(a[c]=[0,0]);z[0]+=ok?1:0;z[1]++;});});});}));return R;}
 const fila=a=>CR.map(c=>{const z=a[c];return'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>'+c+'</span><span>'+(z?'cumplió <b>'+z[0]+'</b> de '+z[1]+' · <b style="color:'+colorPct(z[0]/z[1]*100)+'">'+Math.round(z[0]/z[1]*100)+'%</b>':'–')+'</span></div>';}).join("");
-function jugTab(){const R=Object.entries(resumen()).sort((a,b)=>a[1].nom.localeCompare(b[1].nom));
- E("kjg").innerHTML=R.length?'<button type="button" class="chip" data-ver="1" style="margin-bottom:8px">⏰ Verificar pendientes</button><div class="foot" style="text-align:left">Solo cuentan los partidos ya verificados. Línea: cumple si igualó o superó la cifra. Proyección: cumple si igualó o superó su número entero (28.9 se toma como 28). Recomendación: respeta Over o Under.</div>'+R.map(([id,x])=>det("j|"+id,'<b>'+esc(x.nom)+'</b> <small>'+esc(x.ab)+' · '+x.fechas.size+' fecha(s) · '+x.n+' línea(s)</small>'+fila(x.t),Object.keys(x.m).map(k=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+NM[k]+'</b>'+fila(x.m[k])+'</div>').join("")||'<div class="foot">Sin resultados verificados todavía.</div>')).join(""):'<div class="foot">Aún no has consultado jugadores.</div>';}
+const dm=f=>f.split("-").reverse().join("/"),cump=x=>{const z=Object.values(x.t);const n=z.reduce((s,a)=>s+a[1],0);return n?z.reduce((s,a)=>s+a[0],0)/n:-1;};
+function infoFechas(id){const H=hist();return Object.keys(H).sort().reverse().filter(f=>H[f].jug[id]).map(f=>{const j=H[f].jug[id];return'<div style="font-size:11px;color:var(--mut);margin-top:5px">📅 '+dm(f)+' · Rival: '+esc(j.rv||"sin dato")+' · Fuera: '+(j.out?(j.out.length?j.out.map(esc).join(", "):"ninguno"):"sin dato")+'</div>';}).join("");}
+/* registros antiguos: recupera rival y ausentes */
+const des=t=>{const d=document.createElement("textarea");d.innerHTML=t;return d.value;};
+async function completa(){const H=hist();let cambio=false;
+ for(const[f,D]of Object.entries(H)){const faltan=Object.values(D.jug).filter(j=>j.rv===undefined);if(!faltan.length)continue;
+  let G;try{G=await partidos(f);}catch(e){continue;}
+  const actual=hist();if(!actual[f])continue;
+  Object.values(actual[f].jug).filter(j=>j.rv===undefined).forEach(j=>{const g=G[fixAb(j.ab)];j.rv=g?g.t2:"";
+   const c=g&&Object.entries(actual[f].ctx||{}).find(([m])=>m.includes(g.t1));
+   if(c&&!c[1].includes("reporte no disponible")){const bajas=(c[1].match(/<p>Bajas [\s\S]*?<\/p>/g)||[]).join("");
+    j.out=[...bajas.matchAll(/(?:: |, )([^,:<>]+?) \(([^()]*)\)/g)].filter(m=>/^(baja|out)/i.test(m[2])).map(m=>des(m[1]));}
+   cambio=true;});saveH(actual);}
+ return cambio;}
+function jugTab(){const R=Object.entries(resumen()).sort((a,b)=>b[1].fechas.size-a[1].fechas.size||cump(b[1])-cump(a[1])||a[1].nom.localeCompare(b[1].nom));
+ E("kjg").innerHTML=R.length?'<div class="card" style="text-align:center"><div style="font-size:30px;font-weight:800;color:var(--acc)">'+R.length+'</div><div style="font-size:12px;color:var(--mut)">jugadores consultados</div></div><button type="button" class="chip" data-ver="1" style="margin-bottom:8px">⏰ Verificar pendientes</button><div class="foot" style="text-align:left">Ordenado por cantidad de fechas y luego por cumplimiento. Solo cuentan los partidos ya verificados. Línea: cumple si igualó o superó la cifra. Proyección: cumple si igualó o superó su número entero (28.9 se toma como 28). Recomendación: respeta Over o Under.</div>'+R.map(([id,x])=>det("j|"+id,'<b>'+esc(x.nom)+'</b> <small>'+esc(x.ab)+' · '+x.fechas.size+' fecha(s) · '+x.n+' línea(s)</small>'+fila(x.t)+infoFechas(id),Object.keys(x.m).map(k=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+NM[k]+'</b>'+fila(x.m[k])+'</div>').join("")||'<div class="foot">Sin resultados verificados todavía.</div>')).join(""):'<div class="foot">Aún no has consultado jugadores.</div>';}
+async function extraer(){const b=E("kext"),S=E("kextst"),fecha=E("kfecha").value;if(!fecha){S.textContent="Elige una fecha.";return;}
+ b.disabled=true;S.textContent="Buscando partidos…";
+ try{await init();if(!ROSTER.length)throw new Error("No se pudieron cargar los planteles.");
+  const G=await partidos(fecha);if(!Object.keys(G).length){S.textContent="No hay partidos en esa fecha.";return;}
+  const H=hist(),prev={};Object.keys(H).sort().forEach(f=>Object.entries(H[f].jug).forEach(([id,j])=>{const m=prev[id]||(prev[id]={});Object.entries(j.lines).forEach(([k,o])=>m[k]=String(o.L));}));
+  const nueva={};Object.entries(SEL).forEach(([id,x])=>{if(G[fixAb(x.p.ab)])nueva[id]=x;});
+  let n=0;Object.entries(prev).forEach(([id,m])=>{const pl=ROSTER.find(p=>String(p.id)===id);if(!pl||!G[fixAb(pl.ab)])return;nueva[id]={p:pl,m:{...m,...(nueva[id]||{}).m}};n++;});
+  SEL=nueva;keepS();jugadores();lista();
+  const inj=await cargaLesiones().catch(()=>null),out=new Set();Object.values(inj||{}).flat().filter(i=>/^out/i.test(i.st)).forEach(i=>out.add(nz(i.name)));
+  const bajas=Object.values(SEL).filter(x=>out.has(nz(x.p.nombre))).map(x=>x.p.nombre);
+  S.innerHTML=(n?"<b>"+n+"</b> jugador(es) extraídos con su última línea consultada. Revisa las líneas o bórralas para buscar la del mercado.":"Ningún jugador ya consultado juega en esa fecha.")+(bajas.length?"<br>⚠️ Figuran fuera: "+bajas.map(esc).join(", "):"");
+ }catch(e){S.textContent=e.message||String(e);}finally{b.disabled=false;}}
+E("kext").onclick=extraer;
 E("kjg").onclick=async e=>{const b=e.target.closest("[data-ver]");if(!b)return;b.disabled=true;b.textContent="Verificando…";
  for(const[id,x]of Object.entries(resumen()))for(const f of x.pend)await verificar(f,id,{});jugTab();enviar();};
 
@@ -1608,7 +1638,7 @@ async function enviar(todo){const c=LS(UK);if(!c||!c.url||ocupado)return;ocupado
  }catch(e){estado="⚠️ No se pudo guardar en la hoja: "+(e.message||e);}finally{ocupado=false;shEstado();}}
 function shTab(){const c=LS(UK)||{};E("ksh").innerHTML='<div class="card"><div class="sec" style="margin-top:0">📗 Guardar en Google Sheets</div><label>URL del script de la hoja (termina en /exec)</label><input id="kshu" value="'+esc(c.url||"")+'"><label>Clave</label><input id="kshk" type="password" value="'+esc(c.clave||"")+'"><button type="button" class="chip" data-s="g">Conectar y guardar</button> <button type="button" class="chip" data-s="t">Reenviar todo</button><div class="foot" id="kshst" style="text-align:left"></div></div>';if(!c.url)estado="Sin conectar: todavía no se guarda en Sheets.";shEstado();}
 E("ksh").onclick=e=>{const a=e.target.dataset.s;if(!a)return;const url=E("kshu").value.trim(),clave=E("kshk").value;if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){estado="La URL debe ser la de tu script y terminar en /exec.";return shEstado();}localStorage.setItem(UK,JSON.stringify({url,clave}));enviar(a==="t"||a==="g");};
-E("ktabs").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;["kag","kjg","ksh"].forEach(i=>E(i).classList.toggle("hidden",i!==b.dataset.k));E("ktabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.k==="kjg")jugTab();if(b.dataset.k==="ksh")shTab();else pinta();window.scrollTo(0,0);};
+E("ktabs").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;["kag","kjg","ksh"].forEach(i=>E(i).classList.toggle("hidden",i!==b.dataset.k));E("ktabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.k==="kjg"){jugTab();completa().then(c=>{if(c)jugTab();});}if(b.dataset.k==="ksh")shTab();else pinta();window.scrollTo(0,0);};
 setTimeout(enviar,4000);setInterval(enviar,30000);document.addEventListener("visibilitychange",()=>enviar());
 lista();pinta();setTimeout(()=>{if(!E("viewPicks").classList.contains("hidden"))init();},1500);
 })();
